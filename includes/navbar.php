@@ -64,10 +64,10 @@ $currentRole = isset($_SESSION['Quyen']) ? (string)$_SESSION['Quyen'] : null;
                     <div id="header-carousel" class="carousel slide" data-ride="carousel">
                         <div class="carousel-inner">
                             <div class="carousel-item active" style="height: 410px;">
-                                <img class="img-fluid" src="<?= BASE_URL ?>/Banner/BannerTC.jpg" alt="Banner Trang Chủ 1" style="object-fit: cover; width:100%; height:100%;">
+                                <img class="img-fluid" src="<?= BASE_URL ?>/Anh_tinh/Banner/BannerTC.jpg" alt="Banner Trang Chủ 1" style="object-fit: cover; width:100%; height:100%;">
                             </div>
                             <div class="carousel-item" style="height: 410px;">
-                                <img class="img-fluid" src="<?= BASE_URL ?>/Banner/BannerTC_2.jpg" alt="Banner Trang Chủ 2" style="object-fit: cover; width:100%; height:100%;">
+                                <img class="img-fluid" src="<?= BASE_URL ?>/Anh_tinh/Banner/BannerTC_2.jpg" alt="Banner Trang Chủ 2" style="object-fit: cover; width:100%; height:100%;">
                             </div>
                         </div>
                         <a class="carousel-control-prev" href="#header-carousel" data-slide="prev">
