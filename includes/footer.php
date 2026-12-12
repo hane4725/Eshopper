@@ -37,7 +37,7 @@
                 </p>
             </div>
             <div class="col-md-6 px-xl-0 text-center text-md-right">
-                <img class="img-fluid" src="<?= BASE_URL ?>/img/payments.png" alt="" />
+                <span class="text-dark small"><i class="fas fa-truck text-primary mr-1"></i>COD &nbsp;|&nbsp; <i class="fas fa-university text-primary mr-1"></i>Chuyển khoản ngân hàng</span>
             </div>
         </div>
     </div>

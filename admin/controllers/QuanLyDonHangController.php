@@ -11,6 +11,10 @@ class QuanLyDonHangController {
 
     public function capNhat() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!verify_csrf()) {
+                setFlash('error', 'Yêu cầu không hợp lệ (CSRF token không khớp)!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLyDonHang');
+            }
             $orderId = isset($_POST['orderId']) ? (int)$_POST['orderId'] : 0;
             $trangThaiMoi = isset($_POST['trangThai']) ? (int)$_POST['trangThai'] : 0;
 

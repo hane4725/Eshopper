@@ -22,18 +22,32 @@ class GioHangController {
         require_once __DIR__ . '/../views/gio-hang.php';
     }
 
+    private function laySoLuongTrongGio($gioHangModel, $username, $pid) {
+        $dsGioHang = $gioHangModel->layGioHang($username);
+        foreach ($dsGioHang as $item) {
+            if ((int)$item['ProductID'] === $pid) {
+                return (int)$item['SoLuong'];
+            }
+        }
+        return 0;
+    }
+
     public function tang() {
         if (!isset($_SESSION['User'])) redirect(BASE_URL . '/index.php?controller=DangNhap');
         $pid = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-        $currentQty = isset($_GET['qty']) ? (int)$_GET['qty'] : 1;
+
+        $gioHangModel = new GioHangModel();
+        $currentQty = $this->laySoLuongTrongGio($gioHangModel, $_SESSION['User'], $pid);
+        if ($currentQty <= 0) {
+            redirect(BASE_URL . '/index.php?controller=GioHang');
+        }
 
         $sanPhamModel = new SanPhamModel();
         $sp = $sanPhamModel->layChiTietSanPham($pid);
 
-        if ($sp && ($currentQty + 1) > $sp['SoLuongTon']) {
-            setFlash('warning', 'Xin lỗi, kho chỉ còn ' . $sp['SoLuongTon'] . ' sản phẩm!');
+        if (!$sp || ($currentQty + 1) > (int)$sp['SoLuongTon']) {
+            setFlash('warning', 'Xin lỗi, số lượng sản phẩm trong kho không đủ!');
         } else {
-            $gioHangModel = new GioHangModel();
             $gioHangModel->capNhatSoLuong($_SESSION['User'], $pid, $currentQty + 1);
         }
         redirect(BASE_URL . '/index.php?controller=GioHang');
@@ -42,9 +56,13 @@ class GioHangController {
     public function giam() {
         if (!isset($_SESSION['User'])) redirect(BASE_URL . '/index.php?controller=DangNhap');
         $pid = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-        $currentQty = isset($_GET['qty']) ? (int)$_GET['qty'] : 1;
 
         $gioHangModel = new GioHangModel();
+        $currentQty = $this->laySoLuongTrongGio($gioHangModel, $_SESSION['User'], $pid);
+        if ($currentQty <= 0) {
+            redirect(BASE_URL . '/index.php?controller=GioHang');
+        }
+
         if ($currentQty - 1 > 0) {
             $gioHangModel->capNhatSoLuong($_SESSION['User'], $pid, $currentQty - 1);
         } else {

@@ -29,6 +29,7 @@
                         <td class="align-middle text-left"><?= htmlspecialchars($u['DiaChi']) ?></td>
                         <td class="align-middle">
                             <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyNguoiDung&action=capNhatQuyen" method="POST" class="d-flex justify-content-center align-items-center">
+                                <?= csrf_field() ?>
                                 <input type="hidden" name="username" value="<?= htmlspecialchars($uName) ?>">
                                 <select name="quyen" class="form-control form-control-sm mr-2 font-weight-bold <?= ($u['Quyen'] == 0) ? 'text-danger' : (($u['Quyen'] == 2) ? 'text-primary' : 'text-dark') ?>" style="width: 140px;">
                                     <option value="0" <?= ($u['Quyen'] == 0) ? 'selected' : '' ?>>Quản Trị Viên (0)</option>
@@ -42,9 +43,13 @@
                         </td>
                         <td class="align-middle">
                             <?php if ($uName !== $_SESSION['User']): ?>
-                                <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyNguoiDung&action=xoa&user=<?= urlencode($uName) ?>" onclick="return confirm('Bạn có chắc chắn muốn xóa tài khoản này?')" class="btn btn-sm btn-danger">
-                                    <i class="fa fa-trash"></i> Xóa
-                                </a>
+                                <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyNguoiDung&action=xoa" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa tài khoản này?')">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="user" value="<?= htmlspecialchars($uName) ?>">
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="fa fa-trash"></i> Xóa
+                                    </button>
+                                </form>
                             <?php else: ?>
                                 <span class="badge badge-secondary p-1">Đang đăng nhập</span>
                             <?php endif; ?>

@@ -31,27 +31,36 @@ class QuanLyDanhMucController {
 
     public function them() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!verify_csrf()) {
+                setFlash('error', 'Yêu cầu không hợp lệ (CSRF token không khớp)!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc&action=them');
+            }
             $tenDm = trim($_POST['tenDanhMuc'] ?? '');
             if (empty($tenDm)) {
                 setFlash('error', 'Tên danh mục không được để trống!');
                 redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc&action=them');
             }
 
-            // Tự động tạo thư mục rỗng cho danh mục mới (như code C#)
+            // Tự động tạo thư mục rỗng cho danh mục mới trong Anh_dong/
             $folderName = $this->chuyenTiengVietKhongDau($tenDm);
-            $productFolderPath = ROOT_PATH . '/' . $folderName;
+            $productFolderPath = ROOT_PATH . '/Anh_dong/' . $folderName;
             if (!is_dir($productFolderPath)) {
                 mkdir($productFolderPath, 0777, true);
             }
 
-            // Upload banner vào Banner/
+            // Upload banner vào Anh_tinh/Banner/
             $anhRelPath = '';
             if (isset($_FILES['anh']) && $_FILES['anh']['error'] === UPLOAD_ERR_OK) {
+                $checkImg = validate_image_upload($_FILES['anh']);
+                if (!$checkImg['ok']) {
+                    setFlash('error', $checkImg['error']);
+                    redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc&action=them');
+                }
                 $fileTmp = $_FILES['anh']['tmp_name'];
                 $fileName = basename($_FILES['anh']['name']);
-                $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                $ext = $checkImg['ext'];
 
-                $bannerDir = ROOT_PATH . '/Banner/';
+                $bannerDir = ROOT_PATH . '/Anh_tinh/Banner/';
                 if (!is_dir($bannerDir)) mkdir($bannerDir, 0777, true);
 
                 $strdt = date('dmYHis');
@@ -59,13 +68,16 @@ class QuanLyDanhMucController {
                 $destFile = $bannerDir . $newFileName;
 
                 if (move_uploaded_file($fileTmp, $destFile)) {
-                    $anhRelPath = 'Banner/' . $newFileName;
+                    $anhRelPath = 'Anh_tinh/Banner/' . $newFileName;
                 }
             }
 
             $dmModel = new DanhMucModel();
             $dmModel->themDanhMuc($tenDm, $anhRelPath);
             setFlash('success', 'Thêm mới danh mục thành công!');
+            if ((int)$_SESSION['Quyen'] === 2) {
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc&action=them');
+            }
             redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc');
         }
 
@@ -84,6 +96,10 @@ class QuanLyDanhMucController {
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!verify_csrf()) {
+                setFlash('error', 'Yêu cầu không hợp lệ (CSRF token không khớp)!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc&action=sua&nId=' . $id);
+            }
             $tenDm = trim($_POST['tenDanhMuc'] ?? '');
             $anhRelPath = $dm['AnhDM'];
 
@@ -93,11 +109,16 @@ class QuanLyDanhMucController {
             }
 
             if (isset($_FILES['anh']) && $_FILES['anh']['error'] === UPLOAD_ERR_OK) {
+                $checkImg = validate_image_upload($_FILES['anh']);
+                if (!$checkImg['ok']) {
+                    setFlash('error', $checkImg['error']);
+                    redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc&action=sua&nId=' . $id);
+                }
                 $fileTmp = $_FILES['anh']['tmp_name'];
                 $fileName = basename($_FILES['anh']['name']);
-                $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                $ext = $checkImg['ext'];
 
-                $bannerDir = ROOT_PATH . '/Banner/';
+                $bannerDir = ROOT_PATH . '/Anh_tinh/Banner/';
                 if (!is_dir($bannerDir)) mkdir($bannerDir, 0777, true);
 
                 $strdt = date('dmYHis');
@@ -109,7 +130,7 @@ class QuanLyDanhMucController {
                     if (!empty($dm['AnhDM']) && file_exists(ROOT_PATH . '/' . $dm['AnhDM'])) {
                         unlink(ROOT_PATH . '/' . $dm['AnhDM']);
                     }
-                    $anhRelPath = 'Banner/' . $newFileName;
+                    $anhRelPath = 'Anh_tinh/Banner/' . $newFileName;
                 }
             }
 
@@ -123,26 +144,35 @@ class QuanLyDanhMucController {
     }
 
     public function xoa() {
-        $id = isset($_GET['nId']) ? (int)$_GET['nId'] : 0;
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
+            setFlash('error', 'Yêu cầu xóa không hợp lệ!');
+            redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc');
+        }
+
+        $id = isset($_POST['nId']) ? (int)$_POST['nId'] : 0;
         $dmModel = new DanhMucModel();
         $dm = $dmModel->layChiTietDanhMuc($id);
 
         if ($dm) {
-            // Xóa file banner
+            try {
+                // Xóa trong CSDL trước để đảm bảo không vi phạm khóa ngoại (danh mục còn sản phẩm)
+                $dmModel->xoaDanhMuc($id);
+            } catch (PDOException $e) {
+                setFlash('error', 'Không thể xóa danh mục này vì vẫn còn sản phẩm bên trong!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc');
+            }
+
+            // Chỉ xóa file banner và thư mục rỗng sau khi xóa CSDL thành công
             if (!empty($dm['AnhDM']) && file_exists(ROOT_PATH . '/' . $dm['AnhDM'])) {
                 unlink(ROOT_PATH . '/' . $dm['AnhDM']);
             }
 
-            // Xóa thư mục sản phẩm tương ứng nếu rỗng hoặc theo logic cũ
             $folderName = $this->chuyenTiengVietKhongDau($dm['TenDanhMuc']);
-            $folderPath = ROOT_PATH . '/' . $folderName;
-            if (is_dir($folderPath)) {
-                $files = glob($folderPath . '/*');
-                foreach ($files as $file) { if (is_file($file)) unlink($file); }
+            $folderPath = ROOT_PATH . '/Anh_dong/' . $folderName;
+            if (is_dir($folderPath) && count(scandir($folderPath)) == 2) {
                 rmdir($folderPath);
             }
 
-            $dmModel->xoaDanhMuc($id);
             setFlash('success', 'Đã xóa danh mục thành công!');
         }
         redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc');

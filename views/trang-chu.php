@@ -42,7 +42,7 @@ require_once __DIR__ . '/../includes/navbar.php';
         <div class="col-lg-4 col-md-6 mb-4">
             <div class="overflow-hidden shadow-sm" style="border-radius: 4px; transition: transform 0.3s ease;">
                 <a href="<?= BASE_URL ?>/index.php?controller=SanPham&nId=3">
-                    <img class="img-fluid w-100" src="<?= BASE_URL ?>/Banner/BP.jpg" alt="Bàn Phím Cơ - Giảm tới 40%">
+                    <img class="img-fluid w-100" src="<?= BASE_URL ?>/Anh_tinh/Banner/BP.jpg" alt="Bàn Phím Cơ - Giảm tới 40%">
                 </a>
             </div>
         </div>
@@ -51,7 +51,7 @@ require_once __DIR__ . '/../includes/navbar.php';
         <div class="col-lg-4 col-md-6 mb-4">
             <div class="overflow-hidden shadow-sm" style="border-radius: 4px; transition: transform 0.3s ease;">
                 <a href="<?= BASE_URL ?>/index.php?controller=SanPham&nId=4">
-                    <img class="img-fluid w-100" src="<?= BASE_URL ?>/Banner/MH.jpg" alt="Màn Hình Gaming - Giảm tới 25%">
+                    <img class="img-fluid w-100" src="<?= BASE_URL ?>/Anh_tinh/Banner/MH.jpg" alt="Màn Hình Gaming - Giảm tới 25%">
                 </a>
             </div>
         </div>
@@ -60,7 +60,7 @@ require_once __DIR__ . '/../includes/navbar.php';
         <div class="col-lg-4 col-md-6 mb-4">
             <div class="overflow-hidden shadow-sm" style="border-radius: 4px; transition: transform 0.3s ease;">
                 <a href="<?= BASE_URL ?>/index.php?controller=SanPham&nId=2">
-                    <img class="img-fluid w-100" src="<?= BASE_URL ?>/Banner/PC_G.jpg" alt="PC Gaming - Tặng ngay 19TR">
+                    <img class="img-fluid w-100" src="<?= BASE_URL ?>/Anh_tinh/Banner/PC_G.jpg" alt="PC Gaming - Tặng ngay 19TR">
                 </a>
             </div>
         </div>

@@ -8,6 +8,7 @@
 </div>
 
 <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyHang&action=sua&nId=<?= $id ?>" method="POST" class="bg-white p-4 border rounded shadow-sm" style="max-width: 600px; margin: 0 auto;">
+    <?= csrf_field() ?>
     <div class="form-group mb-4">
         <label class="font-weight-bold">Tên Hãng Sản Xuất <span class="text-danger">*</span></label>
         <input type="text" name="tenHang" class="form-control" value="<?= htmlspecialchars($hang['TenHang']) ?>" required>

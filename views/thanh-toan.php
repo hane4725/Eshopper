@@ -17,6 +17,7 @@
 <!-- Checkout Start -->
 <div class="container-fluid pt-5">
     <form action="<?= BASE_URL ?>/index.php?controller=ThanhToan&action=datHang" method="POST">
+        <?= csrf_field() ?>
         <div class="row px-xl-5">
             <div class="col-lg-7">
                 <div class="mb-4 bg-white p-4 border shadow-sm" style="border-radius: 8px;">

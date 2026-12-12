@@ -34,12 +34,14 @@
                         </td>
                         <td class="align-middle">
                             <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDonHang&action=capNhat" method="POST" class="d-flex justify-content-center align-items-center">
+                                <?= csrf_field() ?>
                                 <input type="hidden" name="orderId" value="<?= $dh['OrderID'] ?>">
-                                <select name="trangThai" class="form-control form-control-sm mr-2 font-weight-bold <?= ($dh['TrangThai'] == 2) ? 'text-success' : (($dh['TrangThai'] == 3) ? 'text-danger' : 'text-warning') ?>" style="width: 140px;">
-                                    <option value="0" <?= ($dh['TrangThai'] == 0) ? 'selected' : '' ?>>Đang xử lý</option>
-                                    <option value="1" <?= ($dh['TrangThai'] == 1) ? 'selected' : '' ?>>Đang giao hàng</option>
-                                    <option value="2" <?= ($dh['TrangThai'] == 2) ? 'selected' : '' ?>>Đã hoàn thành</option>
-                                    <option value="3" <?= ($dh['TrangThai'] == 3) ? 'selected' : '' ?>>Đã hủy</option>
+                                <select name="trangThai" class="form-control form-control-sm mr-2 font-weight-bold <?= ($dh['TrangThai'] == 3) ? 'text-success' : (($dh['TrangThai'] == 4) ? 'text-danger' : (($dh['TrangThai'] == 1 || $dh['TrangThai'] == 2) ? 'text-info' : 'text-warning')) ?>" style="width: 150px;">
+                                    <option value="0" <?= ($dh['TrangThai'] == 0) ? 'selected' : '' ?>>Chờ xử lý</option>
+                                    <option value="1" <?= ($dh['TrangThai'] == 1) ? 'selected' : '' ?>>Đã xác nhận</option>
+                                    <option value="2" <?= ($dh['TrangThai'] == 2) ? 'selected' : '' ?>>Đang giao hàng</option>
+                                    <option value="3" <?= ($dh['TrangThai'] == 3) ? 'selected' : '' ?>>Đã hoàn thành</option>
+                                    <option value="4" <?= ($dh['TrangThai'] == 4) ? 'selected' : '' ?>>Đã hủy</option>
                                 </select>
                                 <button type="submit" class="btn btn-sm btn-primary" title="Lưu trạng thái">
                                     <i class="fa fa-save"></i>

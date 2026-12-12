@@ -24,11 +24,19 @@ class NguoiDungModel {
     public function dangKyTaiKhoan($username, $matKhauMD5, $hoTen, $sdt, $email, $diaChi) {
         if (!$this->db) return false;
         // Kiểm tra xem username đã tồn tại chưa
-        $sqlCheck = "SELECT COUNT(*) FROM nguoidung WHERE Username = :user";
+        $sqlCheck = "SELECT COUNT(*) FROM nguoidung WHERE UserName = :user";
         $stmtCheck = $this->db->prepare($sqlCheck);
         $stmtCheck->execute([':user' => $username]);
         if ($stmtCheck->fetchColumn() > 0) {
             throw new Exception("Tên đăng nhập này đã có người sử dụng.");
+        }
+
+        // Kiểm tra xem email đã tồn tại chưa
+        $sqlCheckEmail = "SELECT COUNT(*) FROM nguoidung WHERE Email = :email";
+        $stmtCheckEmail = $this->db->prepare($sqlCheckEmail);
+        $stmtCheckEmail->execute([':email' => $email]);
+        if ($stmtCheckEmail->fetchColumn() > 0) {
+            throw new Exception("Email này đã được sử dụng cho tài khoản khác.");
         }
 
         $sql = "INSERT INTO nguoidung (Username, Matkhau, HoTen, SoDienThoai, Email, DiaChi, Quyen)

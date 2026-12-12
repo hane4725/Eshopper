@@ -39,10 +39,11 @@
                             $statusClass = 'badge-secondary';
                             $statusText = 'Không xác định';
                             switch ($dh['TrangThai']) {
-                                case 0: $statusClass = 'badge-warning'; $statusText = 'Đang xử lý'; break;
-                                case 1: $statusClass = 'badge-info'; $statusText = 'Đang giao hàng'; break;
-                                case 2: $statusClass = 'badge-success'; $statusText = 'Đã hoàn thành'; break;
-                                case 3: $statusClass = 'badge-danger'; $statusText = 'Đã hủy'; break;
+                                case 0: $statusClass = 'badge-warning'; $statusText = 'Chờ xử lý'; break;
+                                case 1: $statusClass = 'badge-primary'; $statusText = 'Đã xác nhận'; break;
+                                case 2: $statusClass = 'badge-info'; $statusText = 'Đang giao hàng'; break;
+                                case 3: $statusClass = 'badge-success'; $statusText = 'Đã hoàn thành'; break;
+                                case 4: $statusClass = 'badge-danger'; $statusText = 'Đã hủy'; break;
                             }
                             ?>
                             <tr>

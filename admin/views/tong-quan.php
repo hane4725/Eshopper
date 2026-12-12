@@ -12,7 +12,11 @@
                 </div>
                 <i class="fas fa-boxes fa-3x opacity-50"></i>
             </div>
-            <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLySanPham" class="text-white mt-3 d-block small">Quản lý sản phẩm <i class="fa fa-arrow-right ml-1"></i></a>
+            <?php if ($adminRole === 0): ?>
+                <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLySanPham" class="text-white mt-3 d-block small">Quản lý sản phẩm <i class="fa fa-arrow-right ml-1"></i></a>
+            <?php else: ?>
+                <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLySanPham&action=them" class="text-white mt-3 d-block small">Thêm sản phẩm mới <i class="fa fa-plus ml-1"></i></a>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -25,7 +29,9 @@
                 </div>
                 <i class="fas fa-file-invoice fa-3x opacity-50"></i>
             </div>
-            <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDonHang" class="text-white mt-3 d-block small">Quản lý đơn hàng <i class="fa fa-arrow-right ml-1"></i></a>
+            <?php if ($adminRole === 0): ?>
+                <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDonHang" class="text-white mt-3 d-block small">Quản lý đơn hàng <i class="fa fa-arrow-right ml-1"></i></a>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -38,7 +44,9 @@
                 </div>
                 <i class="fas fa-users fa-3x opacity-50"></i>
             </div>
-            <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyNguoiDung" class="text-white mt-3 d-block small">Quản lý tài khoản <i class="fa fa-arrow-right ml-1"></i></a>
+            <?php if ($adminRole === 0): ?>
+                <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyNguoiDung" class="text-white mt-3 d-block small">Quản lý tài khoản <i class="fa fa-arrow-right ml-1"></i></a>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -51,11 +59,16 @@
                 </div>
                 <i class="fas fa-tags fa-3x opacity-50"></i>
             </div>
-            <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDanhMuc" class="text-white mt-3 d-block small">Quản lý danh mục <i class="fa fa-arrow-right ml-1"></i></a>
+            <?php if ($adminRole === 0): ?>
+                <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDanhMuc" class="text-white mt-3 d-block small">Quản lý danh mục <i class="fa fa-arrow-right ml-1"></i></a>
+            <?php else: ?>
+                <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDanhMuc&action=them" class="text-white mt-3 d-block small">Thêm danh mục mới <i class="fa fa-plus ml-1"></i></a>
+            <?php endif; ?>
         </div>
     </div>
 </div>
 
+<?php if ($adminRole === 0): ?>
 <div class="mt-4">
     <h5 class="font-weight-bold mb-3"><i class="fas fa-clock mr-1"></i>Đơn Hàng Gần Đây</h5>
     <div class="table-responsive">
@@ -83,10 +96,11 @@
                             <td>
                                 <?php
                                 switch ($dh['TrangThai']) {
-                                    case 0: echo '<span class="badge badge-warning p-2">Đang xử lý</span>'; break;
-                                    case 1: echo '<span class="badge badge-info p-2">Đang giao</span>'; break;
-                                    case 2: echo '<span class="badge badge-success p-2">Hoàn thành</span>'; break;
-                                    case 3: echo '<span class="badge badge-danger p-2">Đã hủy</span>'; break;
+                                    case 0: echo '<span class="badge badge-warning p-2">Chờ xử lý</span>'; break;
+                                    case 1: echo '<span class="badge badge-primary p-2">Đã xác nhận</span>'; break;
+                                    case 2: echo '<span class="badge badge-info p-2">Đang giao hàng</span>'; break;
+                                    case 3: echo '<span class="badge badge-success p-2">Đã hoàn thành</span>'; break;
+                                    case 4: echo '<span class="badge badge-danger p-2">Đã hủy</span>'; break;
                                 }
                                 ?>
                             </td>
@@ -106,5 +120,6 @@
         </table>
     </div>
 </div>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

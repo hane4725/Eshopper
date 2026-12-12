@@ -23,10 +23,36 @@ class TrangChuController {
 
         $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
         if ($id > 0) {
-            $gioHangModel = new GioHangModel();
-            $gioHangModel->themVaoGioHang($_SESSION['User'], $id, 1);
-            setFlash('success', 'Đã thêm sản phẩm vào giỏ hàng thành công!');
+            $sanPhamModel = new SanPhamModel();
+            $sp = $sanPhamModel->layChiTietSanPham($id);
+
+            if (!$sp) {
+                setFlash('error', 'Sản phẩm không tồn tại!');
+            } else {
+                $gioHangModel = new GioHangModel();
+                $gioHienTai = $gioHangModel->layGioHang($_SESSION['User']);
+                $daCoTrongGio = 0;
+                foreach ($gioHienTai as $item) {
+                    if ((int)$item['ProductID'] === $id) {
+                        $daCoTrongGio = (int)$item['SoLuong'];
+                        break;
+                    }
+                }
+
+                if ((int)$sp['SoLuongTon'] <= 0 || ($daCoTrongGio + 1) > (int)$sp['SoLuongTon']) {
+                    setFlash('warning', 'Rất tiếc, số lượng sản phẩm trong kho không đủ!');
+                } else {
+                    $gioHangModel->themVaoGioHang($_SESSION['User'], $id, 1);
+                    setFlash('success', 'Đã thêm sản phẩm vào giỏ hàng thành công!');
+                }
+            }
         }
-        redirect(BASE_URL . '/index.php?controller=TrangChu');
+
+        // Quay lại đúng trang người dùng vừa bấm (nếu cùng domain)
+        $backUrl = BASE_URL . '/index.php?controller=TrangChu';
+        if (!empty($_SERVER['HTTP_REFERER']) && strpos($_SERVER['HTTP_REFERER'], BASE_URL) === 0) {
+            $backUrl = $_SERVER['HTTP_REFERER'];
+        }
+        redirect($backUrl);
     }
 }

@@ -25,17 +25,17 @@ class QuanLySanPhamController {
         return $str;
     }
 
-    // Xác định thư mục lưu ảnh theo danh mục (giống logic C# cũ)
+    // Xác định thư mục lưu ảnh theo danh mục (đồng bộ theo Anh_dong/ trong webbanpc.sql)
     private function layThongTinThuMuc($catId, $tenDm = '') {
         switch ($catId) {
-            case 1: return ['base' => 'img2/PC_vanphong/', 'prefix' => 'pc_vanphong'];
-            case 2: return ['base' => 'img2/PC_gaming/', 'prefix' => 'pc_gaming'];
-            case 3: return ['base' => 'Banphim/', 'prefix' => 'banphim'];
-            case 4: return ['base' => 'Manhinh/', 'prefix' => 'manhinh'];
-            case 5: return ['base' => 'Chuot/', 'prefix' => 'chuot'];
+            case 1: return ['base' => 'Anh_dong/PC/PC_vanphong/', 'prefix' => 'pc_vanphong'];
+            case 2: return ['base' => 'Anh_dong/PC/PC_gaming/', 'prefix' => 'pc_gaming'];
+            case 3: return ['base' => 'Anh_dong/Banphim/', 'prefix' => 'banphim'];
+            case 4: return ['base' => 'Anh_dong/Manhinh/', 'prefix' => 'manhinh'];
+            case 5: return ['base' => 'Anh_dong/Chuot/', 'prefix' => 'chuot'];
             default:
                 $clean = !empty($tenDm) ? $this->chuyenTiengVietKhongDau($tenDm) : 'Khac';
-                return ['base' => $clean . '/', 'prefix' => strtolower($clean)];
+                return ['base' => 'Anh_dong/' . $clean . '/', 'prefix' => strtolower($clean)];
         }
     }
 
@@ -67,6 +67,10 @@ class QuanLySanPhamController {
         $dsHang = $hsxModel->layTatCaHang();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!verify_csrf()) {
+                setFlash('error', 'Yêu cầu không hợp lệ (CSRF token không khớp)!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&action=them');
+            }
             $ten = trim($_POST['tenSanPham'] ?? '');
             $dongia = (float)($_POST['donGia'] ?? 0);
             $slton = (int)($_POST['soLuongTon'] ?? 0);
@@ -80,15 +84,20 @@ class QuanLySanPhamController {
                 redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&action=them');
             }
 
-            // Nếu là PC (idhangsx = -1 hoặc 0)
-            if ($idhangsx == -1) $idhangsx = 0;
+            // Nếu là PC hoặc không chọn hãng -> lưu NULL (khớp khóa ngoại FK_SanPham_HangSanXuat)
+            $idhangsx = ($idhangsx <= 0) ? null : $idhangsx;
 
             // Xử lý upload ảnh
             $anhRelPath = '';
             if (isset($_FILES['anh']) && $_FILES['anh']['error'] === UPLOAD_ERR_OK) {
+                $checkImg = validate_image_upload($_FILES['anh']);
+                if (!$checkImg['ok']) {
+                    setFlash('error', $checkImg['error']);
+                    redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&action=them');
+                }
                 $fileTmp = $_FILES['anh']['tmp_name'];
                 $fileName = basename($_FILES['anh']['name']);
-                $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                $ext = $checkImg['ext'];
 
                 $dmInfo = $dmModel->layChiTietDanhMuc($iddm);
                 $infoFolder = $this->layThongTinThuMuc($iddm, $dmInfo['TenDanhMuc'] ?? '');
@@ -113,6 +122,9 @@ class QuanLySanPhamController {
             $spModel->themSanPham($ten, $dongia, $anhRelPath, $mota, $tskt, $slton, $idhangsx, $iddm);
 
             setFlash('success', 'Thêm mới sản phẩm thành công!');
+            if ((int)$_SESSION['Quyen'] === 2) {
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&action=them');
+            }
             redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&id_dm=' . $iddm);
         }
 
@@ -137,6 +149,10 @@ class QuanLySanPhamController {
         $dsHang = $hsxModel->layTatCaHang();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!verify_csrf()) {
+                setFlash('error', 'Yêu cầu không hợp lệ (CSRF token không khớp)!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&action=sua&nId=' . $id);
+            }
             $ten = trim($_POST['tenSanPham'] ?? '');
             $dongia = (float)($_POST['donGia'] ?? 0);
             $slton = (int)($_POST['soLuongTon'] ?? 0);
@@ -144,7 +160,7 @@ class QuanLySanPhamController {
             $mota = $_POST['moTa'] ?? '';
             $tskt = $_POST['thongSoKyThuat'] ?? '';
 
-            if ($idhangsx == -1) $idhangsx = 0;
+            $idhangsx = ($idhangsx <= 0) ? null : $idhangsx;
 
             // Giữ nguyên danh mục của sản phẩm (không cho phép đổi danh mục)
             $catId = (int)$sp['CategoryID'];
@@ -155,6 +171,12 @@ class QuanLySanPhamController {
 
             // Nếu người dùng tải ảnh MỚI
             if (isset($_FILES['anh']) && $_FILES['anh']['error'] === UPLOAD_ERR_OK) {
+                $checkImg = validate_image_upload($_FILES['anh']);
+                if (!$checkImg['ok']) {
+                    setFlash('error', $checkImg['error']);
+                    redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&action=sua&nId=' . $id);
+                }
+
                 // Xóa ảnh và folder cũ nếu có
                 if (!empty($oldDbPath) && file_exists(ROOT_PATH . '/' . $oldDbPath)) {
                     unlink(ROOT_PATH . '/' . $oldDbPath);
@@ -164,7 +186,7 @@ class QuanLySanPhamController {
 
                 $fileTmp = $_FILES['anh']['tmp_name'];
                 $fileName = basename($_FILES['anh']['name']);
-                $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+                $ext = $checkImg['ext'];
 
                 $subFolder = $infoFolder['prefix'] . '_' . $id . '/';
                 $physicalDir = ROOT_PATH . '/' . $infoFolder['base'] . $subFolder;
@@ -190,29 +212,42 @@ class QuanLySanPhamController {
 
     // 4. Xóa sản phẩm và dọn dẹp thư mục ảnh vật lý đệ quy
     public function xoa() {
-        $id = isset($_GET['nId']) ? (int)$_GET['nId'] : 0;
-        $idDm = isset($_GET['id_dm']) ? (int)$_GET['id_dm'] : 1;
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
+            setFlash('error', 'Yêu cầu xóa không hợp lệ!');
+            redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham');
+        }
+
+        $id = isset($_POST['nId']) ? (int)$_POST['nId'] : 0;
+        $idDm = isset($_POST['id_dm']) ? (int)$_POST['id_dm'] : 1;
 
         $spModel = new SanPhamModel();
         $sp = $spModel->layChiTietSanPham($id);
 
         if ($sp) {
-            // Xóa file và thư mục ảnh vật lý
+            try {
+                // Xóa trong CSDL trước để đảm bảo không vi phạm khóa ngoại (ví dụ: sản phẩm đã có trong đơn hàng)
+                $spModel->xoaSanPham($id);
+            } catch (PDOException $e) {
+                setFlash('error', 'Không thể xóa sản phẩm này vì đã tồn tại trong lịch sử đơn hàng!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&id_dm=' . $idDm);
+            }
+
+            // Chỉ xóa file và thư mục ảnh vật lý sau khi xóa CSDL thành công
             if (!empty($sp['HinhAnh'])) {
                 $fullPath = ROOT_PATH . '/' . $sp['HinhAnh'];
                 if (file_exists($fullPath)) {
                     unlink($fullPath);
                     $folderPath = dirname($fullPath);
                     if (is_dir($folderPath)) {
-                        // Xóa các file còn lại trong folder nếu có
                         $files = glob($folderPath . '/*');
                         foreach ($files as $file) { if (is_file($file)) unlink($file); }
-                        rmdir($folderPath);
+                        if (count(scandir($folderPath)) == 2) {
+                            rmdir($folderPath);
+                        }
                     }
                 }
             }
 
-            $spModel->xoaSanPham($id);
             setFlash('success', 'Đã xóa sản phẩm thành công!');
         }
         redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&id_dm=' . $idDm);

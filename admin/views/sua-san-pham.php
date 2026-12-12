@@ -8,6 +8,7 @@
 </div>
 
 <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLySanPham&action=sua&nId=<?= $id ?>" method="POST" enctype="multipart/form-data" class="bg-white p-4 border rounded shadow-sm">
+    <?= csrf_field() ?>
     <div class="row">
         <div class="col-md-6 form-group">
             <label class="font-weight-bold">Tên Sản Phẩm <span class="text-danger">*</span></label>
@@ -76,8 +77,8 @@
 </form>
 
 <script>
-    CKEDITOR.replace('editorMoTa');
-    CKEDITOR.replace('editorTSKT');
+    CKEDITOR.replace('editorMoTa', { versionCheck: false });
+    CKEDITOR.replace('editorTSKT', { versionCheck: false });
 
     function handleCategoryChange() {
         var catId = document.getElementById('drlDanhMuc').value;

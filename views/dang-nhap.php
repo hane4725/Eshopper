@@ -9,7 +9,6 @@ $flashError = getFlash('error');
     <title>Đăng Nhập - EShopper</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="<?= BASE_URL ?>/img/favicon.ico"/>
     <!-- Bootstrap & FontAwesome -->
     <link rel="stylesheet" type="text/css" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css">
     <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css">
@@ -23,7 +22,7 @@ $flashError = getFlash('error');
     <div class="limiter">
         <div class="container-login100">
             <div class="wrap-login100">
-                <div class="login100-form-title" style="background-image: url('<?= BASE_URL ?>/css-tk/bg-01.jpg');">
+                <div class="login100-form-title" style="background-image: url('<?= BASE_URL ?>/Anh_tinh/Banner/bg-01.jpg');">
                     <span class="login100-form-title-1">
                         ĐĂNG NHẬP
                     </span>

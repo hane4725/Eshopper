@@ -9,7 +9,6 @@ $flashError = getFlash('error');
     <title>Đăng Ký Tài Khoản - EShopper</title>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="<?= BASE_URL ?>/img/favicon.ico"/>
     <!-- Bootstrap & FontAwesome -->
     <link rel="stylesheet" type="text/css" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css">
     <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css">
@@ -23,7 +22,7 @@ $flashError = getFlash('error');
     <div class="limiter">
         <div class="container-login100" style="padding-top: 40px; padding-bottom: 40px;">
             <div class="wrap-login100" style="width: 720px;">
-                <div class="login100-form-title" style="background-image: url('<?= BASE_URL ?>/css-tk/bg-01.jpg'); padding: 45px 15px;">
+                <div class="login100-form-title" style="background-image: url('<?= BASE_URL ?>/Anh_tinh/Banner/bg-01.jpg'); padding: 45px 15px;">
                     <span class="login100-form-title-1">
                         ĐĂNG KÝ THÀNH VIÊN
                     </span>
@@ -61,8 +60,8 @@ $flashError = getFlash('error');
                     </div>
 
                     <div class="wrap-input100 validate-input m-b-20">
-                        <span class="label-input100">Email</span>
-                        <input class="input100" type="email" name="email" placeholder="Nhập email liên hệ">
+                        <span class="label-input100">Email *</span>
+                        <input class="input100" type="email" name="email" placeholder="Nhập email liên hệ" required>
                         <span class="focus-input100"></span>
                     </div>
 

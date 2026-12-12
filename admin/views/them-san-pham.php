@@ -2,12 +2,19 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h3 class="font-weight-bold text-primary m-0"><i class="fas fa-plus-circle mr-2"></i>Thêm Hàng Hóa Mới</h3>
-    <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLySanPham" class="btn btn-outline-secondary">
-        <i class="fa fa-arrow-left mr-1"></i>Quay lại danh sách
-    </a>
+    <?php if ($adminRole === 0): ?>
+        <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLySanPham" class="btn btn-outline-secondary">
+            <i class="fa fa-arrow-left mr-1"></i>Quay lại danh sách
+        </a>
+    <?php else: ?>
+        <a href="<?= BASE_URL ?>/admin/index.php" class="btn btn-outline-secondary">
+            <i class="fa fa-arrow-left mr-1"></i>Quay lại tổng quan
+        </a>
+    <?php endif; ?>
 </div>
 
 <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLySanPham&action=them" method="POST" enctype="multipart/form-data" class="bg-white p-4 border rounded shadow-sm">
+    <?= csrf_field() ?>
     <div class="row">
         <div class="col-md-6 form-group">
             <label class="font-weight-bold">Tên Sản Phẩm <span class="text-danger">*</span></label>
@@ -70,8 +77,8 @@
 </form>
 
 <script>
-    CKEDITOR.replace('editorMoTa');
-    CKEDITOR.replace('editorTSKT');
+    CKEDITOR.replace('editorMoTa', { versionCheck: false });
+    CKEDITOR.replace('editorTSKT', { versionCheck: false });
 
     function handleCategoryChange() {
         var catId = document.getElementById('drlDanhMuc').value;

@@ -44,3 +44,77 @@ function getFlash($key) {
     }
     return null;
 }
+
+/**
+ * Bảo vệ CSRF (Cross-Site Request Forgery)
+ */
+function csrf_token() {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrf_field() {
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') . '">';
+}
+
+function verify_csrf() {
+    $token = $_POST['csrf_token'] ?? '';
+    return !empty($_SESSION['csrf_token']) && is_string($token) && hash_equals($_SESSION['csrf_token'], $token);
+}
+
+/**
+ * Kiểm tra file ảnh tải lên (dung lượng, đuôi whitelist, nội dung ảnh thật)
+ */
+function validate_image_upload($file, $maxSizeMB = 5) {
+    if (!isset($file) || !is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return ['ok' => false, 'error' => 'Tải file thất bại!'];
+    }
+
+    $maxBytes = $maxSizeMB * 1024 * 1024;
+    if (($file['size'] ?? 0) <= 0 || $file['size'] > $maxBytes) {
+        return ['ok' => false, 'error' => 'Dung lượng ảnh không hợp lệ (tối đa ' . $maxSizeMB . 'MB)!'];
+    }
+
+    $allowedExts = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    $ext = strtolower(pathinfo(basename($file['name']), PATHINFO_EXTENSION));
+    if (!in_array($ext, $allowedExts, true)) {
+        return ['ok' => false, 'error' => 'Chỉ cho phép tải lên file ảnh (.jpg, .jpeg, .png, .gif, .webp)!'];
+    }
+
+    $imgInfo = @getimagesize($file['tmp_name']);
+    $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+    if ($imgInfo === false || !in_array($imgInfo['mime'] ?? '', $allowedMimes, true)) {
+        return ['ok' => false, 'error' => 'File tải lên không phải là hình ảnh hợp lệ!'];
+    }
+
+    return ['ok' => true, 'ext' => $ext];
+}
+
+/**
+ * Hằng số vai trò & Hàm kiểm tra phân quyền tập trung (Single Source of Truth)
+ */
+define('ROLE_ADMIN', 0);
+define('ROLE_CUSTOMER', 1);
+define('ROLE_STAFF', 2);
+
+function canAccessAdmin($controller, $action = 'index') {
+    if (!isset($_SESSION['User']) || !isset($_SESSION['Quyen'])) {
+        return false;
+    }
+    $role = (int)$_SESSION['Quyen'];
+    if ($role === ROLE_ADMIN) {
+        return true;
+    }
+    if ($role === ROLE_STAFF) {
+        $staffPermissions = [
+            'BangDieuKhien' => ['index'],
+            'QuanLySanPham' => ['them'],
+            'QuanLyDanhMuc' => ['them'],
+            'QuanLyHang'    => ['them'],
+        ];
+        return in_array($action, $staffPermissions[$controller] ?? [], true);
+    }
+    return false;
+}

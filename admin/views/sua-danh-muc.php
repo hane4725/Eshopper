@@ -8,6 +8,7 @@
 </div>
 
 <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDanhMuc&action=sua&nId=<?= $id ?>" method="POST" enctype="multipart/form-data" class="bg-white p-4 border rounded shadow-sm" style="max-width: 650px; margin: 0 auto;">
+    <?= csrf_field() ?>
     <div class="form-group mb-3">
         <label class="font-weight-bold">Tên Danh Mục <span class="text-danger">*</span></label>
         <input type="text" name="tenDanhMuc" class="form-control" value="<?= htmlspecialchars($dm['TenDanhMuc']) ?>" required>

@@ -21,8 +21,13 @@ class DangKyController {
             $email = trim($_POST['email'] ?? '');
             $diaChi = trim($_POST['diaChi'] ?? '');
 
-            if (empty($username) || empty($password) || empty($hoTen) || empty($sdt)) {
+            if (empty($username) || empty($password) || empty($hoTen) || empty($sdt) || empty($email)) {
                 setFlash('error', 'Vui lòng điền đầy đủ các thông tin bắt buộc (*)!');
+                redirect(BASE_URL . '/index.php?controller=DangKy');
+            }
+
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                setFlash('error', 'Định dạng email không hợp lệ!');
                 redirect(BASE_URL . '/index.php?controller=DangKy');
             }
 

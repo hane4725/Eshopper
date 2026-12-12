@@ -4,11 +4,28 @@
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../models/NguoiDungModel.php';
 
-// Kiểm tra quyền truy cập Admin / Nhân viên
-if (!isset($_SESSION['User']) || !isset($_SESSION['Quyen']) || ($_SESSION['Quyen'] != 0 && $_SESSION['Quyen'] != 2)) {
+// Kiểm tra đã đăng nhập chưa
+if (!isset($_SESSION['User'])) {
     setFlash('warning', 'Vui lòng đăng nhập với tư cách Quản trị viên để truy cập trang này!');
     redirect(BASE_URL . '/index.php?controller=DangNhap');
+}
+
+// Đồng bộ quyền mới nhất từ CSDL theo thời gian thực (tránh giữ quyền cũ khi bị hạ quyền/xóa)
+$authUserModel = new NguoiDungModel();
+$freshAccount = $authUserModel->layThongTinUser($_SESSION['User']);
+if (!$freshAccount) {
+    unset($_SESSION['User'], $_SESSION['Quyen']);
+    setFlash('error', 'Tài khoản của bạn không còn tồn tại trong hệ thống!');
+    redirect(BASE_URL . '/index.php?controller=DangNhap');
+}
+$_SESSION['Quyen'] = (int)$freshAccount['Quyen'];
+
+// Kiểm tra quyền truy cập khu vực Admin / Nhân viên
+if ($_SESSION['Quyen'] !== ROLE_ADMIN && $_SESSION['Quyen'] !== ROLE_STAFF) {
+    setFlash('error', 'Bạn không có quyền truy cập trang quản trị!');
+    redirect(BASE_URL . '/index.php?controller=TrangChu');
 }
 
 $controllerName = isset($_GET['controller']) ? ucfirst(trim($_GET['controller'])) : 'BangDieuKhien';
@@ -26,6 +43,12 @@ $allowedControllers = [
 
 if (!in_array($controllerName, $allowedControllers)) {
     $controllerName = 'BangDieuKhien';
+}
+
+// Kiểm tra phân quyền tập trung qua canAccessAdmin()
+if (!canAccessAdmin($controllerName, $actionName)) {
+    setFlash('error', 'Bạn không có quyền truy cập chức năng này!');
+    redirect(BASE_URL . '/admin/index.php');
 }
 
 $controllerFile = __DIR__ . '/controllers/' . $controllerName . 'Controller.php';

@@ -11,6 +11,10 @@ class QuanLyHangController {
 
     public function them() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!verify_csrf()) {
+                setFlash('error', 'Yêu cầu không hợp lệ (CSRF token không khớp)!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLyHang&action=them');
+            }
             $tenHang = trim($_POST['tenHang'] ?? '');
             if (empty($tenHang)) {
                 setFlash('error', 'Tên hãng không được để trống!');
@@ -20,6 +24,9 @@ class QuanLyHangController {
             $hangModel = new HangSanXuatModel();
             $hangModel->themHang($tenHang);
             setFlash('success', 'Thêm hãng sản xuất thành công!');
+            if ((int)$_SESSION['Quyen'] === 2) {
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLyHang&action=them');
+            }
             redirect(BASE_URL . '/admin/index.php?controller=QuanLyHang');
         }
 
@@ -38,6 +45,10 @@ class QuanLyHangController {
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!verify_csrf()) {
+                setFlash('error', 'Yêu cầu không hợp lệ (CSRF token không khớp)!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLyHang&action=sua&nId=' . $id);
+            }
             $tenHang = trim($_POST['tenHang'] ?? '');
             if (empty($tenHang)) {
                 setFlash('error', 'Tên hãng không được để trống!');
@@ -54,7 +65,12 @@ class QuanLyHangController {
     }
 
     public function xoa() {
-        $id = isset($_GET['nId']) ? (int)$_GET['nId'] : 0;
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
+            setFlash('error', 'Yêu cầu xóa không hợp lệ!');
+            redirect(BASE_URL . '/admin/index.php?controller=QuanLyHang');
+        }
+
+        $id = isset($_POST['nId']) ? (int)$_POST['nId'] : 0;
         $hangModel = new HangSanXuatModel();
         $hangModel->xoaHang($id);
         setFlash('success', 'Đã xóa hãng sản xuất!');

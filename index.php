@@ -27,7 +27,7 @@ if ($db === null) {
                     <p>Hệ thống mã nguồn PHP MVC đã được chuyển đổi hoàn tất. Để website hoạt động đầy đủ dữ liệu, bạn chỉ cần thực hiện 2 bước đơn giản:</p>
                     <ol>
                         <li>Khởi động dịch vụ <strong>MySQL</strong> (trong XAMPP / Laragon).</li>
-                        <li>Mở <strong>phpMyAdmin</strong> và Import file <strong class="text-primary">database_test.sql</strong> (đã có sẵn trong thư mục dự án).</li>
+                        <li>Mở <strong>phpMyAdmin</strong> và Import file <strong class="text-primary">webbanpc.sql</strong> (đã có sẵn trong thư mục dự án).</li>
                     </ol>
                     <hr>
                     <p class="mb-0 text-muted small">Cấu hình kết nối nằm tại: <code>config/database.php</code> (Mặc định: Host <code>localhost</code>, User <code>root</code>, Mật khẩu rỗng, Database <code>webbanpc</code>).</p>

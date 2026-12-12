@@ -21,13 +21,7 @@ class DangNhapController {
                 redirect(BASE_URL . '/index.php?controller=DangNhap');
             }
 
-            // 1. Kiểm tra tài khoản Admin mặc định nhanh (như trong code C# cũ)
-            if ($user === 'Admin' && $pass === '1') {
-                $_SESSION['User'] = 'Admin';
-                $_SESSION['Quyen'] = 0;
-                setFlash('success', 'Đăng nhập quyền Admin thành công!');
-                redirect(BASE_URL . '/admin/index.php');
-            }
+          
 
             // 2. Kiểm tra trong Cơ sở dữ liệu với mã hóa MD5 viết hoa
             $passMD5 = strtoupper(md5($pass));

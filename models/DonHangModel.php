@@ -36,19 +36,33 @@ class DonHangModel {
             ]);
             $orderId = $this->db->lastInsertId();
 
-            // 3. Lấy sản phẩm từ giỏ hàng (ChiTietGioHang) đổ sang ChiTietDonHang
-            $sqlCart = "SELECT ct.ProductID, ct.SoLuong, sp.Gia 
+            // 3. Lấy sản phẩm từ giỏ hàng (ChiTietGioHang) và kiểm tra tồn kho
+            $sqlCart = "SELECT ct.ProductID, ct.SoLuong, sp.TenSanPham, sp.Gia, sp.SoLuongTon 
                         FROM GioHang gh 
                         INNER JOIN ChiTietGioHang ct ON gh.CartID = ct.CartID 
                         INNER JOIN SanPham sp ON ct.ProductID = sp.ProductID 
-                        WHERE gh.UserName = :user";
+                        WHERE gh.UserName = :user
+                        FOR UPDATE";
             $stmtCart = $this->db->prepare($sqlCart);
             $stmtCart->execute([':user' => $username]);
             $cartItems = $stmtCart->fetchAll();
 
+            if (empty($cartItems)) {
+                throw new Exception("Giỏ hàng của bạn đang trống!");
+            }
+
+            foreach ($cartItems as $item) {
+                if ((int)$item['SoLuong'] > (int)$item['SoLuongTon']) {
+                    throw new Exception("Sản phẩm \"" . $item['TenSanPham'] . "\" chỉ còn " . (int)$item['SoLuongTon'] . " cái trong kho!");
+                }
+            }
+
             $sqlDetail = "INSERT INTO ChiTietDonHang (OrderID, ProductID, SoLuong, GiaTaiThoiDiemMua)
                           VALUES (:orderId, :pid, :qty, :gia)";
             $stmtDetail = $this->db->prepare($sqlDetail);
+
+            $sqlDeductStock = "UPDATE SanPham SET SoLuongTon = SoLuongTon - :qty WHERE ProductID = :pid";
+            $stmtDeductStock = $this->db->prepare($sqlDeductStock);
 
             foreach ($cartItems as $item) {
                 $stmtDetail->execute([
@@ -56,6 +70,10 @@ class DonHangModel {
                     ':pid' => $item['ProductID'],
                     ':qty' => $item['SoLuong'],
                     ':gia' => $item['Gia']
+                ]);
+                $stmtDeductStock->execute([
+                    ':qty' => $item['SoLuong'],
+                    ':pid' => $item['ProductID']
                 ]);
             }
 

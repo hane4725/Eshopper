@@ -26,9 +26,13 @@
                             <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyHang&action=sua&nId=<?= $h['BrandID'] ?>" class="btn btn-sm btn-info mr-1">
                                 <i class="fa fa-edit"></i> Sửa
                             </a>
-                            <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyHang&action=xoa&nId=<?= $h['BrandID'] ?>" onclick="return confirm('Bạn có chắc chắn muốn xóa hãng này?')" class="btn btn-sm btn-danger">
-                                <i class="fa fa-trash"></i> Xóa
-                            </a>
+                            <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyHang&action=xoa" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa hãng này?')">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="nId" value="<?= $h['BrandID'] ?>">
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    <i class="fa fa-trash"></i> Xóa
+                                </button>
+                            </form>
                         </td>
                     </tr>
                 <?php endforeach; ?>

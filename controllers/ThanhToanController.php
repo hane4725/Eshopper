@@ -38,6 +38,10 @@ class ThanhToanController {
         if (!isset($_SESSION['User'])) redirect(BASE_URL . '/index.php?controller=DangNhap');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!verify_csrf()) {
+                setFlash('error', 'Phiên thanh toán không hợp lệ, vui lòng thử lại!');
+                redirect(BASE_URL . '/index.php?controller=ThanhToan');
+            }
             $username = $_SESSION['User'];
             $hoTen = trim($_POST['hoTen'] ?? '');
             $sdt = trim($_POST['soDienThoai'] ?? '');

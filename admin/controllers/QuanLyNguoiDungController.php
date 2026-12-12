@@ -11,6 +11,10 @@ class QuanLyNguoiDungController {
 
     public function capNhatQuyen() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!verify_csrf()) {
+                setFlash('error', 'Yêu cầu không hợp lệ (CSRF token không khớp)!');
+                redirect(BASE_URL . '/admin/index.php?controller=QuanLyNguoiDung');
+            }
             $username = trim($_POST['username'] ?? '');
             $quyenMoi = isset($_POST['quyen']) ? (int)$_POST['quyen'] : 1;
 
@@ -27,7 +31,12 @@ class QuanLyNguoiDungController {
     }
 
     public function xoa() {
-        $username = trim($_GET['user'] ?? '');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
+            setFlash('error', 'Yêu cầu xóa không hợp lệ!');
+            redirect(BASE_URL . '/admin/index.php?controller=QuanLyNguoiDung');
+        }
+
+        $username = trim($_POST['user'] ?? '');
         if ($username === $_SESSION['User']) {
             setFlash('error', 'Không thể tự xóa tài khoản của chính mình!');
             redirect(BASE_URL . '/admin/index.php?controller=QuanLyNguoiDung');

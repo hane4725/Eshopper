@@ -17,8 +17,8 @@ class ChiTietSanPhamController {
             redirect(BASE_URL . '/index.php?controller=TrangChu');
         }
 
-        // Lấy các sản phẩm liên quan trong cùng danh mục
-        $spLienQuan = $sanPhamModel->laySanPhamTheoDanhMuc($sanPham['CategoryID'], 5, 0);
+        // Lấy các sản phẩm liên quan trong cùng danh mục (tối đa 12 để chạy vòng lặp ngang)
+        $spLienQuan = $sanPhamModel->laySanPhamTheoDanhMuc($sanPham['CategoryID'], 12, 0);
 
         $pageTitle = $sanPham['TenSanPham'];
         require_once __DIR__ . '/../views/chi-tiet-san-pham.php';
@@ -44,12 +44,21 @@ class ChiTietSanPhamController {
                 redirect(BASE_URL . '/index.php?controller=TrangChu');
             }
 
-            if ($soLuong > $sp['SoLuongTon']) {
-                setFlash('error', 'Rất tiếc, sản phẩm này chỉ còn ' . $sp['SoLuongTon'] . ' cái trong kho!');
+            $gioHangModel = new GioHangModel();
+            $gioHienTai = $gioHangModel->layGioHang($_SESSION['User']);
+            $daCoTrongGio = 0;
+            foreach ($gioHienTai as $item) {
+                if ((int)$item['ProductID'] === $productId) {
+                    $daCoTrongGio = (int)$item['SoLuong'];
+                    break;
+                }
+            }
+
+            if (($daCoTrongGio + $soLuong) > (int)$sp['SoLuongTon']) {
+                setFlash('error', 'Rất tiếc, số lượng sản phẩm trong kho không đủ!');
                 redirect(BASE_URL . '/index.php?controller=ChiTietSanPham&nId=' . $productId);
             }
 
-            $gioHangModel = new GioHangModel();
             $gioHangModel->themVaoGioHang($_SESSION['User'], $productId, $soLuong);
             setFlash('success', 'Đã thêm sản phẩm vào giỏ hàng thành công!');
             redirect(BASE_URL . '/index.php?controller=GioHang');
