@@ -44,14 +44,38 @@ class QuanLySanPhamController {
         $dmModel = new DanhMucModel();
         $spModel = new SanPhamModel();
 
-        $dsDanhMuc = $dmModel->layTatCaDanhMuc();
+        $dsDanhMuc = $dmModel->layTatCaDanhMuc(false);
         $selectedCatId = isset($_GET['id_dm']) ? (int)$_GET['id_dm'] : ($dsDanhMuc[0]['CategoryID'] ?? 1);
         $tuKhoa = trim($_GET['tuKhoa'] ?? '');
+        $trangThaiFilter = $_GET['trang_thai'] ?? 'all';
+        if (!in_array($trangThaiFilter, ['all', '1', '0'], true)) {
+            $trangThaiFilter = 'all';
+        }
 
         if (!empty($tuKhoa)) {
-            $dsSanPham = $spModel->timKiemTrongDanhMuc($tuKhoa, $selectedCatId);
+            $dsSanPhamAll = $spModel->timKiemTrongDanhMuc($tuKhoa, $selectedCatId);
         } else {
-            $dsSanPham = $spModel->laySanPhamTheoDanhMuc($selectedCatId, 100, 0);
+            $dsSanPhamAll = $spModel->laySanPhamTheoDanhMuc($selectedCatId, 100, 0, false);
+        }
+
+        $countAll = count($dsSanPhamAll);
+        $countActive = 0;
+        $countHidden = 0;
+        foreach ($dsSanPhamAll as $item) {
+            if ((int)($item['TrangThai'] ?? 1) === 1) $countActive++;
+            else $countHidden++;
+        }
+
+        if ($trangThaiFilter === '1') {
+            $dsSanPham = array_values(array_filter($dsSanPhamAll, function($item) {
+                return (int)($item['TrangThai'] ?? 1) === 1;
+            }));
+        } elseif ($trangThaiFilter === '0') {
+            $dsSanPham = array_values(array_filter($dsSanPhamAll, function($item) {
+                return (int)($item['TrangThai'] ?? 1) === 0;
+            }));
+        } else {
+            $dsSanPham = $dsSanPhamAll;
         }
 
         $pageTitle = "Quản Lý Hàng Hóa";
@@ -139,13 +163,13 @@ class QuanLySanPhamController {
         $dmModel = new DanhMucModel();
         $hsxModel = new HangSanXuatModel();
 
-        $sp = $spModel->layChiTietSanPham($id);
+        $sp = $spModel->layChiTietSanPham($id, false);
         if (!$sp) {
             setFlash('error', 'Không tìm thấy sản phẩm!');
             redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham');
         }
 
-        $dsDanhMuc = $dmModel->layTatCaDanhMuc();
+        $dsDanhMuc = $dmModel->layTatCaDanhMuc(false);
         $dsHang = $hsxModel->layTatCaHang();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -210,10 +234,10 @@ class QuanLySanPhamController {
         require_once __DIR__ . '/../views/sua-san-pham.php';
     }
 
-    // 4. Xóa sản phẩm và dọn dẹp thư mục ảnh vật lý đệ quy
+    // 4. Xóa mềm (ẩn / ngừng bán) sản phẩm - giữ nguyên dữ liệu & ảnh cho lịch sử đơn hàng
     public function xoa() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
-            setFlash('error', 'Yêu cầu xóa không hợp lệ!');
+            setFlash('error', 'Yêu cầu không hợp lệ!');
             redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham');
         }
 
@@ -221,34 +245,31 @@ class QuanLySanPhamController {
         $idDm = isset($_POST['id_dm']) ? (int)$_POST['id_dm'] : 1;
 
         $spModel = new SanPhamModel();
-        $sp = $spModel->layChiTietSanPham($id);
+        $sp = $spModel->layChiTietSanPham($id, false);
 
         if ($sp) {
-            try {
-                // Xóa trong CSDL trước để đảm bảo không vi phạm khóa ngoại (ví dụ: sản phẩm đã có trong đơn hàng)
-                $spModel->xoaSanPham($id);
-            } catch (PDOException $e) {
-                setFlash('error', 'Không thể xóa sản phẩm này vì đã tồn tại trong lịch sử đơn hàng!');
-                redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&id_dm=' . $idDm);
-            }
+            $spModel->xoaSanPham($id);
+            setFlash('success', 'Đã ẩn (ngừng bán) sản phẩm thành công!');
+        }
+        redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&id_dm=' . $idDm);
+    }
 
-            // Chỉ xóa file và thư mục ảnh vật lý sau khi xóa CSDL thành công
-            if (!empty($sp['HinhAnh'])) {
-                $fullPath = ROOT_PATH . '/' . $sp['HinhAnh'];
-                if (file_exists($fullPath)) {
-                    unlink($fullPath);
-                    $folderPath = dirname($fullPath);
-                    if (is_dir($folderPath)) {
-                        $files = glob($folderPath . '/*');
-                        foreach ($files as $file) { if (is_file($file)) unlink($file); }
-                        if (count(scandir($folderPath)) == 2) {
-                            rmdir($folderPath);
-                        }
-                    }
-                }
-            }
+    // 5. Khôi phục (mở bán lại) sản phẩm đã ẩn
+    public function khoiPhuc() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
+            setFlash('error', 'Yêu cầu không hợp lệ!');
+            redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham');
+        }
 
-            setFlash('success', 'Đã xóa sản phẩm thành công!');
+        $id = isset($_POST['nId']) ? (int)$_POST['nId'] : 0;
+        $idDm = isset($_POST['id_dm']) ? (int)$_POST['id_dm'] : 1;
+
+        $spModel = new SanPhamModel();
+        $sp = $spModel->layChiTietSanPham($id, false);
+
+        if ($sp) {
+            $spModel->khoiPhucSanPham($id);
+            setFlash('success', 'Đã khôi phục (mở bán lại) sản phẩm thành công!');
         }
         redirect(BASE_URL . '/admin/index.php?controller=QuanLySanPham&id_dm=' . $idDm);
     }

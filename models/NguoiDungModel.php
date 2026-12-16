@@ -61,10 +61,10 @@ class NguoiDungModel {
         return $stmt->fetch();
     }
 
-    // sp_Admin_LayDanhSachUser: Danh sách toàn bộ người dùng
+    // sp_Admin_LayDanhSachUser: Danh sách người dùng (ẩn tài khoản hệ thống gốc Admin)
     public function layTatCaNguoiDung() {
         if (!$this->db) return [];
-        $sql = "SELECT *, UserName AS Username FROM nguoidung ORDER BY Quyen ASC, UserName ASC";
+        $sql = "SELECT *, UserName AS Username FROM nguoidung WHERE LOWER(UserName) != 'admin' ORDER BY Quyen ASC, UserName ASC";
         $stmt = $this->db->prepare($sql);
         $stmt->execute();
         return $stmt->fetchAll();

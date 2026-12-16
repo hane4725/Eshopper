@@ -15,6 +15,7 @@ class SanPhamModel {
                 FROM sanpham sp
                 LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID
                 LEFT JOIN hangsanxuat hsx ON sp.BrandID = hsx.BrandID
+                WHERE sp.TrangThai = 1 AND COALESCE(dm.TrangThai, 1) = 1
                 ORDER BY sp.ProductID DESC LIMIT 8";
         $stmt = $this->db->prepare($sql);
         $stmt->execute();
@@ -28,6 +29,7 @@ class SanPhamModel {
                 FROM sanpham sp
                 LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID
                 LEFT JOIN hangsanxuat hsx ON sp.BrandID = hsx.BrandID
+                WHERE sp.TrangThai = 1 AND COALESCE(dm.TrangThai, 1) = 1
                 ORDER BY sp.ProductID ASC LIMIT 8";
         $stmt = $this->db->prepare($sql);
         $stmt->execute();
@@ -35,12 +37,14 @@ class SanPhamModel {
     }
 
     // sp_DS_SP_ALL: Toàn bộ sản phẩm
-    public function layTatCaSanPham() {
+    public function layTatCaSanPham($onlyActive = true) {
         if (!$this->db) return [];
+        $where = $onlyActive ? "WHERE sp.TrangThai = 1 AND COALESCE(dm.TrangThai, 1) = 1" : "";
         $sql = "SELECT sp.*, dm.TenDanhMuc, hsx.TenHang 
                 FROM sanpham sp
                 LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID
                 LEFT JOIN hangsanxuat hsx ON sp.BrandID = hsx.BrandID
+                $where
                 ORDER BY sp.ProductID DESC";
         $stmt = $this->db->prepare($sql);
         $stmt->execute();
@@ -48,27 +52,30 @@ class SanPhamModel {
     }
 
     // sp_CHITIET_SANPHAM_ALL: Chi tiết 1 sản phẩm
-    public function layChiTietSanPham($id) {
+    public function layChiTietSanPham($id, $onlyActive = true) {
         if (!$this->db) return null;
+        $activeCond = $onlyActive ? "AND sp.TrangThai = 1 AND COALESCE(dm.TrangThai, 1) = 1" : "";
         $sql = "SELECT sp.*, dm.TenDanhMuc, hsx.TenHang 
                 FROM sanpham sp
                 LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID
                 LEFT JOIN hangsanxuat hsx ON sp.BrandID = hsx.BrandID
-                WHERE sp.ProductID = :id LIMIT 1";
+                WHERE sp.ProductID = :id $activeCond LIMIT 1";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':id' => $id]);
         return $stmt->fetch();
     }
 
     // sp_DS_SANPHAM_THEODM: Lấy sản phẩm theo danh mục (có phân trang)
-    public function laySanPhamTheoDanhMuc($categoryId, $limit = 12, $offset = 0) {
+    public function laySanPhamTheoDanhMuc($categoryId, $limit = 12, $offset = 0, $onlyActive = true) {
         if (!$this->db) return [];
+        $activeCond = $onlyActive ? "AND sp.TrangThai = 1 AND COALESCE(dm.TrangThai, 1) = 1" : "";
+        $orderBy = $onlyActive ? "ORDER BY sp.ProductID DESC" : "ORDER BY sp.TrangThai DESC, sp.ProductID DESC";
         $sql = "SELECT sp.*, dm.TenDanhMuc, hsx.TenHang 
                 FROM sanpham sp
                 LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID
                 LEFT JOIN hangsanxuat hsx ON sp.BrandID = hsx.BrandID
-                WHERE sp.CategoryID = :catId
-                ORDER BY sp.ProductID DESC 
+                WHERE sp.CategoryID = :catId $activeCond
+                $orderBy 
                 LIMIT :limit OFFSET :offset";
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':catId', (int)$categoryId, PDO::PARAM_INT);
@@ -78,9 +85,11 @@ class SanPhamModel {
         return $stmt->fetchAll();
     }
 
-    public function demSanPhamTheoDanhMuc($categoryId) {
+    public function demSanPhamTheoDanhMuc($categoryId, $onlyActive = true) {
         if (!$this->db) return 0;
-        $sql = "SELECT COUNT(*) FROM sanpham WHERE CategoryID = :catId";
+        $sql = $onlyActive
+            ? "SELECT COUNT(*) FROM sanpham sp LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID WHERE sp.CategoryID = :catId AND sp.TrangThai = 1 AND COALESCE(dm.TrangThai, 1) = 1"
+            : "SELECT COUNT(*) FROM sanpham WHERE CategoryID = :catId";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':catId' => $categoryId]);
         return (int)$stmt->fetchColumn();
@@ -94,6 +103,8 @@ class SanPhamModel {
                 LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID
                 LEFT JOIN hangsanxuat hsx ON sp.BrandID = hsx.BrandID
                 WHERE sp.CategoryID = :catId 
+                  AND sp.TrangThai = 1
+                  AND COALESCE(dm.TrangThai, 1) = 1
                   AND sp.Gia >= :minPrice 
                   AND sp.Gia <= :maxPrice";
 
@@ -118,9 +129,9 @@ class SanPhamModel {
 
     public function demLocSanPham($categoryId, $minPrice = 0, $maxPrice = 999999999, $brandId = 0) {
         if (!$this->db) return 0;
-        $sql = "SELECT COUNT(*) FROM sanpham WHERE CategoryID = :catId AND Gia >= :minPrice AND Gia <= :maxPrice";
+        $sql = "SELECT COUNT(*) FROM sanpham sp LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID WHERE sp.CategoryID = :catId AND sp.TrangThai = 1 AND COALESCE(dm.TrangThai, 1) = 1 AND sp.Gia >= :minPrice AND sp.Gia <= :maxPrice";
         if ($brandId > 0) {
-            $sql .= " AND BrandID = :brandId";
+            $sql .= " AND sp.BrandID = :brandId";
         }
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':catId', (int)$categoryId, PDO::PARAM_INT);
@@ -140,7 +151,7 @@ class SanPhamModel {
                 FROM sanpham sp
                 LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID
                 LEFT JOIN hangsanxuat hsx ON sp.BrandID = hsx.BrandID
-                WHERE sp.TenSanPham LIKE :kw
+                WHERE sp.TenSanPham LIKE :kw AND sp.TrangThai = 1 AND COALESCE(dm.TrangThai, 1) = 1
                 ORDER BY sp.ProductID DESC LIMIT :limit OFFSET :offset";
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':kw', '%' . $tuKhoa . '%');
@@ -152,7 +163,7 @@ class SanPhamModel {
 
     public function demTimKiemToanSite($tuKhoa) {
         if (!$this->db) return 0;
-        $sql = "SELECT COUNT(*) FROM sanpham WHERE TenSanPham LIKE :kw";
+        $sql = "SELECT COUNT(*) FROM sanpham sp LEFT JOIN danhmuc dm ON sp.CategoryID = dm.CategoryID WHERE sp.TenSanPham LIKE :kw AND sp.TrangThai = 1 AND COALESCE(dm.TrangThai, 1) = 1";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':kw' => '%' . $tuKhoa . '%']);
         return (int)$stmt->fetchColumn();
@@ -220,10 +231,18 @@ class SanPhamModel {
         ]);
     }
 
-    // sp_DELETE_SP: Xóa sản phẩm
+    // Xóa mềm sản phẩm (ẩn / ngừng bán)
     public function xoaSanPham($id) {
         if (!$this->db) return false;
-        $sql = "DELETE FROM sanpham WHERE ProductID = :id";
+        $sql = "UPDATE sanpham SET TrangThai = 0 WHERE ProductID = :id";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([':id' => $id]);
+    }
+
+    // Khôi phục sản phẩm đã ẩn
+    public function khoiPhucSanPham($id) {
+        if (!$this->db) return false;
+        $sql = "UPDATE sanpham SET TrangThai = 1 WHERE ProductID = :id";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([':id' => $id]);
     }

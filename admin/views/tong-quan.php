@@ -29,8 +29,10 @@
                 </div>
                 <i class="fas fa-file-invoice fa-3x opacity-50"></i>
             </div>
-            <?php if ($adminRole === 0): ?>
-                <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDonHang" class="text-white mt-3 d-block small">Quản lý đơn hàng <i class="fa fa-arrow-right ml-1"></i></a>
+            <?php if (canAccessAdmin('QuanLyDonHang', 'index')): ?>
+                <a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDonHang" class="text-white mt-3 d-block small">
+                    <?= ($adminRole === 0) ? 'Quản lý đơn hàng' : 'Xem danh sách đơn hàng' ?> <i class="fa fa-arrow-right ml-1"></i>
+                </a>
             <?php endif; ?>
         </div>
     </div>

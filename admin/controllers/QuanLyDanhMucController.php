@@ -24,7 +24,33 @@ class QuanLyDanhMucController {
 
     public function index() {
         $dmModel = new DanhMucModel();
-        $dsDanhMuc = $dmModel->layTatCaDanhMuc();
+        $dsDanhMucAll = $dmModel->layTatCaDanhMuc(false);
+
+        $trangThaiFilter = $_GET['trang_thai'] ?? 'all';
+        if (!in_array($trangThaiFilter, ['all', '1', '0'], true)) {
+            $trangThaiFilter = 'all';
+        }
+
+        $countAll = count($dsDanhMucAll);
+        $countActive = 0;
+        $countHidden = 0;
+        foreach ($dsDanhMucAll as $item) {
+            if ((int)($item['TrangThai'] ?? 1) === 1) $countActive++;
+            else $countHidden++;
+        }
+
+        if ($trangThaiFilter === '1') {
+            $dsDanhMuc = array_values(array_filter($dsDanhMucAll, function($item) {
+                return (int)($item['TrangThai'] ?? 1) === 1;
+            }));
+        } elseif ($trangThaiFilter === '0') {
+            $dsDanhMuc = array_values(array_filter($dsDanhMucAll, function($item) {
+                return (int)($item['TrangThai'] ?? 1) === 0;
+            }));
+        } else {
+            $dsDanhMuc = $dsDanhMucAll;
+        }
+
         $pageTitle = "Quản Lý Danh Mục";
         require_once __DIR__ . '/../views/danh-sach-danh-muc.php';
     }
@@ -88,7 +114,7 @@ class QuanLyDanhMucController {
     public function sua() {
         $id = isset($_GET['nId']) ? (int)$_GET['nId'] : 0;
         $dmModel = new DanhMucModel();
-        $dm = $dmModel->layChiTietDanhMuc($id);
+        $dm = $dmModel->layChiTietDanhMuc($id, false);
 
         if (!$dm) {
             setFlash('error', 'Không tìm thấy danh mục!');
@@ -145,35 +171,34 @@ class QuanLyDanhMucController {
 
     public function xoa() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
-            setFlash('error', 'Yêu cầu xóa không hợp lệ!');
+            setFlash('error', 'Yêu cầu không hợp lệ!');
             redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc');
         }
 
         $id = isset($_POST['nId']) ? (int)$_POST['nId'] : 0;
         $dmModel = new DanhMucModel();
-        $dm = $dmModel->layChiTietDanhMuc($id);
+        $dm = $dmModel->layChiTietDanhMuc($id, false);
 
         if ($dm) {
-            try {
-                // Xóa trong CSDL trước để đảm bảo không vi phạm khóa ngoại (danh mục còn sản phẩm)
-                $dmModel->xoaDanhMuc($id);
-            } catch (PDOException $e) {
-                setFlash('error', 'Không thể xóa danh mục này vì vẫn còn sản phẩm bên trong!');
-                redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc');
-            }
+            $dmModel->xoaDanhMuc($id);
+            setFlash('success', 'Đã ẩn danh mục thành công!');
+        }
+        redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc');
+    }
 
-            // Chỉ xóa file banner và thư mục rỗng sau khi xóa CSDL thành công
-            if (!empty($dm['AnhDM']) && file_exists(ROOT_PATH . '/' . $dm['AnhDM'])) {
-                unlink(ROOT_PATH . '/' . $dm['AnhDM']);
-            }
+    public function khoiPhuc() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
+            setFlash('error', 'Yêu cầu không hợp lệ!');
+            redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc');
+        }
 
-            $folderName = $this->chuyenTiengVietKhongDau($dm['TenDanhMuc']);
-            $folderPath = ROOT_PATH . '/Anh_dong/' . $folderName;
-            if (is_dir($folderPath) && count(scandir($folderPath)) == 2) {
-                rmdir($folderPath);
-            }
+        $id = isset($_POST['nId']) ? (int)$_POST['nId'] : 0;
+        $dmModel = new DanhMucModel();
+        $dm = $dmModel->layChiTietDanhMuc($id, false);
 
-            setFlash('success', 'Đã xóa danh mục thành công!');
+        if ($dm) {
+            $dmModel->khoiPhucDanhMuc($id);
+            setFlash('success', 'Đã khôi phục hiển thị danh mục thành công!');
         }
         redirect(BASE_URL . '/admin/index.php?controller=QuanLyDanhMuc');
     }

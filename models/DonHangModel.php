@@ -36,11 +36,12 @@ class DonHangModel {
             ]);
             $orderId = $this->db->lastInsertId();
 
-            // 3. Lấy sản phẩm từ giỏ hàng (ChiTietGioHang) và kiểm tra tồn kho
-            $sqlCart = "SELECT ct.ProductID, ct.SoLuong, sp.TenSanPham, sp.Gia, sp.SoLuongTon 
+            // 3. Lấy sản phẩm từ giỏ hàng (ChiTietGioHang) và kiểm tra tồn kho / trạng thái kinh doanh
+            $sqlCart = "SELECT ct.ProductID, ct.SoLuong, sp.TenSanPham, sp.Gia, sp.SoLuongTon, sp.TrangThai AS SpTrangThai, COALESCE(dm.TrangThai, 1) AS DmTrangThai
                         FROM GioHang gh 
                         INNER JOIN ChiTietGioHang ct ON gh.CartID = ct.CartID 
                         INNER JOIN SanPham sp ON ct.ProductID = sp.ProductID 
+                        LEFT JOIN DanhMuc dm ON sp.CategoryID = dm.CategoryID
                         WHERE gh.UserName = :user
                         FOR UPDATE";
             $stmtCart = $this->db->prepare($sqlCart);
@@ -52,6 +53,9 @@ class DonHangModel {
             }
 
             foreach ($cartItems as $item) {
+                if ((int)$item['SpTrangThai'] !== 1 || (int)$item['DmTrangThai'] !== 1) {
+                    throw new Exception("Sản phẩm \"" . $item['TenSanPham'] . "\" đã ngừng kinh doanh, vui lòng xóa khỏi giỏ hàng!");
+                }
                 if ((int)$item['SoLuong'] > (int)$item['SoLuongTon']) {
                     throw new Exception("Sản phẩm \"" . $item['TenSanPham'] . "\" chỉ còn " . (int)$item['SoLuongTon'] . " cái trong kho!");
                 }

@@ -89,7 +89,7 @@ function validate_image_upload($file, $maxSizeMB = 5) {
         return ['ok' => false, 'error' => 'File tải lên không phải là hình ảnh hợp lệ!'];
     }
 
-    return ['ok' => true, 'ext' => $ext];
+ return ['ok' => true, 'ext' => $ext];
 }
 
 /**
@@ -98,6 +98,12 @@ function validate_image_upload($file, $maxSizeMB = 5) {
 define('ROLE_ADMIN', 0);
 define('ROLE_CUSTOMER', 1);
 define('ROLE_STAFF', 2);
+define('SUPER_ADMIN_USER', 'Admin');
+
+function isSuperAdmin($username = null) {
+    $u = ($username === null) ? ($_SESSION['User'] ?? '') : $username;
+    return is_string($u) && strcasecmp(trim($u), SUPER_ADMIN_USER) === 0;
+}
 
 function canAccessAdmin($controller, $action = 'index') {
     if (!isset($_SESSION['User']) || !isset($_SESSION['Quyen'])) {
@@ -110,9 +116,10 @@ function canAccessAdmin($controller, $action = 'index') {
     if ($role === ROLE_STAFF) {
         $staffPermissions = [
             'BangDieuKhien' => ['index'],
-            'QuanLySanPham' => ['them'],
-            'QuanLyDanhMuc' => ['them'],
+            'QuanLySanPham' => ['index', 'them'],
+            'QuanLyDanhMuc' => ['index', 'them'],
             'QuanLyHang'    => ['them'],
+            'QuanLyDonHang' => ['index', 'chiTiet'],
         ];
         return in_array($action, $staffPermissions[$controller] ?? [], true);
     }
