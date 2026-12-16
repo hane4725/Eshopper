@@ -61,6 +61,9 @@ $adminRole = (int)$_SESSION['Quyen']; // 0: Admin, 2: Nhan vien
                     <?php if (canAccessAdmin('QuanLyDonHang', 'index')): ?>
                         <li><a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDonHang"><i class="fas fa-file-invoice mr-1"></i>Đơn Hàng</a></li>
                     <?php endif; ?>
+                    <?php if (canAccessAdmin('QuanLyKho', 'index')): ?>
+                        <li><a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyKho"><i class="fas fa-warehouse mr-1"></i>Kho Hàng</a></li>
+                    <?php endif; ?>
                     <?php if (canAccessAdmin('QuanLyNguoiDung', 'index')): ?>
                         <li><a href="<?= BASE_URL ?>/admin/index.php?controller=QuanLyNguoiDung"><i class="fas fa-users mr-1"></i>Người Dùng</a></li>
                     <?php endif; ?>

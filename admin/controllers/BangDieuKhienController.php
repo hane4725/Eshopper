@@ -17,6 +17,9 @@ class BangDieuKhienController {
         $tongDM = count($dmModel->layTatCaDanhMuc());
 
         $donHangMoi = array_slice($dhModel->layTatCaDonHang(), 0, 5);
+        $thongKeDT = $dhModel->layThongKeDoanhThu();
+        $doanhThuThang = $dhModel->layDoanhThuTheoThang(6);
+        $topSanPham = $dhModel->layTopSanPhamBanChay(5);
 
         $pageTitle = "Bảng Điều Khiển";
         require_once __DIR__ . '/../views/tong-quan.php';

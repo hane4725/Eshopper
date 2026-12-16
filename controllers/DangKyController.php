@@ -26,6 +26,11 @@ class DangKyController {
                 redirect(BASE_URL . '/index.php?controller=DangKy');
             }
 
+            if (!preg_match('/^0[0-9]{9}$/', $sdt)) {
+                setFlash('error', 'Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0!');
+                redirect(BASE_URL . '/index.php?controller=DangKy');
+            }
+
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 setFlash('error', 'Định dạng email không hợp lệ!');
                 redirect(BASE_URL . '/index.php?controller=DangKy');

@@ -15,9 +15,9 @@ if (!isset($_SESSION['User'])) {
 // Đồng bộ quyền mới nhất từ CSDL theo thời gian thực (tránh giữ quyền cũ khi bị hạ quyền/xóa)
 $authUserModel = new NguoiDungModel();
 $freshAccount = $authUserModel->layThongTinUser($_SESSION['User']);
-if (!$freshAccount) {
+if (!$freshAccount || (int)($freshAccount['TrangThai'] ?? 1) !== 1) {
     unset($_SESSION['User'], $_SESSION['Quyen']);
-    setFlash('error', 'Tài khoản của bạn không còn tồn tại trong hệ thống!');
+    setFlash('error', 'Tài khoản của bạn không còn tồn tại hoặc đã bị khóa!');
     redirect(BASE_URL . '/index.php?controller=DangNhap');
 }
 $_SESSION['Quyen'] = (int)$freshAccount['Quyen'];
@@ -38,7 +38,8 @@ $allowedControllers = [
     'QuanLyDanhMuc',
     'QuanLyHang',
     'QuanLyDonHang',
-    'QuanLyNguoiDung'
+    'QuanLyNguoiDung',
+    'QuanLyKho'
 ];
 
 if (!in_array($controllerName, $allowedControllers)) {

@@ -52,6 +52,21 @@
     <script src="<?= BASE_URL ?>/lib/easing/easing.min.js"></script>
     <script src="<?= BASE_URL ?>/lib/owlcarousel/owl.carousel.min.js"></script>
     <script src="<?= BASE_URL ?>/js/main.js"></script>
+    <script>
+        (function() {
+            var savedY = sessionStorage.getItem('eshopper_scroll_y');
+            if (savedY !== null) {
+                sessionStorage.removeItem('eshopper_scroll_y');
+                window.scrollTo(0, parseInt(savedY, 10) || 0);
+            }
+            document.addEventListener('click', function(e) {
+                var link = e.target.closest('a[href*="themGioNhanh"]');
+                if (link) {
+                    sessionStorage.setItem('eshopper_scroll_y', String(window.scrollY));
+                }
+            });
+        })();
+    </script>
 
     <?php
     $flashSuccess = getFlash('success');

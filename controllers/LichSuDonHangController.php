@@ -32,4 +32,24 @@ class LichSuDonHangController {
         $pageTitle = "Chi Tiết Đơn Hàng #" . $orderId;
         require_once __DIR__ . '/../views/chi-tiet-don-hang-khach.php';
     }
+
+    public function huy() {
+        if (!isset($_SESSION['User'])) {
+            redirect(BASE_URL . '/index.php?controller=DangNhap');
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
+            setFlash('error', 'Yêu cầu hủy đơn không hợp lệ (CSRF token không khớp)!');
+            redirect(BASE_URL . '/index.php?controller=LichSuDonHang');
+        }
+
+        $orderId = isset($_POST['orderId']) ? (int)$_POST['orderId'] : 0;
+        $donHangModel = new DonHangModel();
+        try {
+            $donHangModel->huyDonHangKhach($orderId, $_SESSION['User']);
+            setFlash('success', 'Đã hủy đơn hàng #' . $orderId . ' thành công!');
+        } catch (Exception $e) {
+            setFlash('error', $e->getMessage());
+        }
+        redirect(BASE_URL . '/index.php?controller=LichSuDonHang');
+    }
 }

@@ -29,11 +29,11 @@
                         </div>
                         <div class="col-md-6 form-group">
                             <label class="font-weight-bold">Số Điện Thoại <span class="text-danger">*</span></label>
-                            <input class="form-control" type="text" name="soDienThoai" value="<?= htmlspecialchars($userInfo['SoDienThoai'] ?? '') ?>" placeholder="0987654321" required>
+                            <input class="form-control" type="tel" name="soDienThoai" value="<?= htmlspecialchars($userInfo['SoDienThoai'] ?? '') ?>" placeholder="0987654321" maxlength="10" pattern="0[0-9]{9}" title="Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)" required>
                         </div>
                         <div class="col-md-6 form-group">
                             <label class="font-weight-bold">Email</label>
-                            <input class="form-control" type="email" value="<?= htmlspecialchars($userInfo['Email'] ?? '') ?>" readonly>
+                            <input class="form-control" type="email" name="email" value="<?= htmlspecialchars($userInfo['Email'] ?? '') ?>" placeholder="Nhập email liên hệ (nếu có)" <?= !empty($_SESSION['User']) ? 'readonly' : '' ?>>
                         </div>
                         <div class="col-md-12 form-group">
                             <label class="font-weight-bold">Địa Chỉ Giao Hàng <span class="text-danger">*</span></label>

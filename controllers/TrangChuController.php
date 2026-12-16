@@ -16,33 +16,39 @@ class TrangChuController {
     }
 
     public function themGioNhanh() {
-        if (!isset($_SESSION['User'])) {
-            setFlash('warning', 'Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng!');
-            redirect(BASE_URL . '/index.php?controller=DangNhap');
-        }
-
         $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
         if ($id > 0) {
             $sanPhamModel = new SanPhamModel();
             $sp = $sanPhamModel->layChiTietSanPham($id);
 
             if (!$sp) {
-                setFlash('error', 'Sản phẩm không tồn tại!');
+                setFlash('error', 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh!');
             } else {
-                $gioHangModel = new GioHangModel();
-                $gioHienTai = $gioHangModel->layGioHang($_SESSION['User']);
                 $daCoTrongGio = 0;
-                foreach ($gioHienTai as $item) {
-                    if ((int)$item['ProductID'] === $id) {
-                        $daCoTrongGio = (int)$item['SoLuong'];
-                        break;
+                if (isset($_SESSION['User'])) {
+                    $gioHangModel = new GioHangModel();
+                    $gioHienTai = $gioHangModel->layGioHang($_SESSION['User']);
+                    foreach ($gioHienTai as $item) {
+                        if ((int)$item['ProductID'] === $id) {
+                            $daCoTrongGio = (int)$item['SoLuong'];
+                            break;
+                        }
                     }
+                } else {
+                    $daCoTrongGio = (int)($_SESSION['guest_cart'][$id] ?? 0);
                 }
 
                 if ((int)$sp['SoLuongTon'] <= 0 || ($daCoTrongGio + 1) > (int)$sp['SoLuongTon']) {
                     setFlash('warning', 'Rất tiếc, số lượng sản phẩm trong kho không đủ!');
                 } else {
-                    $gioHangModel->themVaoGioHang($_SESSION['User'], $id, 1);
+                    if (isset($_SESSION['User'])) {
+                        $gioHangModel->themVaoGioHang($_SESSION['User'], $id, 1);
+                    } else {
+                        if (!isset($_SESSION['guest_cart']) || !is_array($_SESSION['guest_cart'])) {
+                            $_SESSION['guest_cart'] = [];
+                        }
+                        $_SESSION['guest_cart'][$id] = $daCoTrongGio + 1;
+                    }
                     setFlash('success', 'Đã thêm sản phẩm vào giỏ hàng thành công!');
                 }
             }

@@ -53,7 +53,9 @@ $allowedControllers = [
     'LichSuDonHang',
     'TimKiem',
     'DangNhap',
-    'DangKy'
+    'DangKy',
+    'HoSo',
+    'TraCuuDonHang'
 ];
 
 if (!in_array($controllerName, $allowedControllers)) {

@@ -41,6 +41,7 @@ $currentRole = isset($_SESSION['Quyen']) ? (string)$_SESSION['Quyen'] : null;
                             <a href="<?= BASE_URL ?>/index.php?controller=TrangChu" class="nav-item nav-link">Trang Chủ</a>
                             <a href="<?= BASE_URL ?>/index.php?controller=GioHang" class="nav-item nav-link">Giỏ Hàng</a>
                             <a href="<?= BASE_URL ?>/index.php?controller=LichSuDonHang" class="nav-item nav-link">Lịch sử giao dịch</a>
+                            <a href="<?= BASE_URL ?>/index.php?controller=TraCuuDonHang" class="nav-item nav-link">Tra cứu đơn</a>
                             <?php if ($currentRole === "0" || $currentRole === "2"): ?>
                                 <a href="<?= BASE_URL ?>/admin/index.php" class="nav-item nav-link text-danger font-weight-bold">
                                     <i class="fas fa-user-shield mr-1"></i>Vào Quản Trị
@@ -49,8 +50,10 @@ $currentRole = isset($_SESSION['Quyen']) ? (string)$_SESSION['Quyen'] : null;
                         </div>
                         <div class="navbar-nav ml-auto py-0 align-items-center">
                             <?php if ($currentUser): ?>
-                                <span class="nav-item text-primary font-weight-bold mr-2"><?= htmlspecialchars($currentUser) ?></span>
-                                <a href="<?= BASE_URL ?>/index.php?controller=DangNhap&action=logout" class="nav-item nav-link text-danger" style="margin-left: 20px;">Đăng xuất</a>
+                                <a href="<?= BASE_URL ?>/index.php?controller=HoSo" class="nav-item nav-link text-primary font-weight-bold" title="Xem hồ sơ & đổi mật khẩu">
+                                    <i class="fas fa-user-circle mr-1"></i><?= htmlspecialchars($currentUser) ?>
+                                </a>
+                                <a href="<?= BASE_URL ?>/index.php?controller=DangNhap&action=logout" class="nav-item nav-link text-danger" style="margin-left: 10px;">Đăng xuất</a>
                             <?php else: ?>
                                 <a href="<?= BASE_URL ?>/index.php?controller=DangNhap" class="nav-item nav-link">Đăng Nhập</a>
                                 <a href="<?= BASE_URL ?>/index.php?controller=DangKy" class="nav-item nav-link">Đăng kí</a>

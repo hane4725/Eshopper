@@ -120,6 +120,7 @@ function canAccessAdmin($controller, $action = 'index') {
             'QuanLyDanhMuc' => ['index', 'them'],
             'QuanLyHang'    => ['them'],
             'QuanLyDonHang' => ['index', 'chiTiet'],
+            'QuanLyKho'     => ['index', 'lapPhieu', 'chiTiet'],
         ];
         return in_array($action, $staffPermissions[$controller] ?? [], true);
     }

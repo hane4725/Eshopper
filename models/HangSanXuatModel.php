@@ -8,10 +8,12 @@ class HangSanXuatModel {
         $this->db = Database::getConnection();
     }
 
-    // sp_DS_HANG: Lấy danh sách toàn bộ hãng sản xuất
-    public function layTatCaHang() {
+    // sp_DS_HANG: Lấy danh sách hãng sản xuất (mặc định chỉ lấy hãng đang hiển thị)
+    public function layTatCaHang($onlyActive = true) {
         if (!$this->db) return [];
-        $sql = "SELECT * FROM hangsanxuat ORDER BY BrandID ASC";
+        $sql = $onlyActive
+            ? "SELECT * FROM hangsanxuat WHERE TrangThai = 1 ORDER BY BrandID ASC"
+            : "SELECT * FROM hangsanxuat ORDER BY TrangThai DESC, BrandID ASC";
         $stmt = $this->db->prepare($sql);
         $stmt->execute();
         return $stmt->fetchAll();
@@ -45,10 +47,18 @@ class HangSanXuatModel {
         ]);
     }
 
-    // sp_DELETE_HANG: Xóa hãng sản xuất
+    // Xóa mềm hãng sản xuất (ẩn khỏi bộ lọc khách hàng)
     public function xoaHang($id) {
         if (!$this->db) return false;
-        $sql = "DELETE FROM hangsanxuat WHERE BrandID = :id";
+        $sql = "UPDATE hangsanxuat SET TrangThai = 0 WHERE BrandID = :id";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([':id' => $id]);
+    }
+
+    // Khôi phục hãng sản xuất đã ẩn
+    public function khoiPhucHang($id) {
+        if (!$this->db) return false;
+        $sql = "UPDATE hangsanxuat SET TrangThai = 1 WHERE BrandID = :id";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([':id' => $id]);
     }

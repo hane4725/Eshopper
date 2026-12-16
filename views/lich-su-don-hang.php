@@ -60,9 +60,18 @@
                                     <span class="badge <?= $statusClass ?> p-2 font-weight-bold"><?= $statusText ?></span>
                                 </td>
                                 <td class="align-middle">
-                                    <a href="<?= BASE_URL ?>/index.php?controller=LichSuDonHang&action=chiTiet&id=<?= $dh['OrderID'] ?>" class="btn btn-sm btn-outline-primary">
+                                    <a href="<?= BASE_URL ?>/index.php?controller=LichSuDonHang&action=chiTiet&id=<?= $dh['OrderID'] ?>" class="btn btn-sm btn-outline-primary mb-1">
                                         <i class="fa fa-eye mr-1"></i>Xem
                                     </a>
+                                    <?php if ((int)$dh['TrangThai'] === 0): ?>
+                                        <form action="<?= BASE_URL ?>/index.php?controller=LichSuDonHang&action=huy" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng #<?= $dh['OrderID'] ?>?')">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="orderId" value="<?= $dh['OrderID'] ?>">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger mb-1">
+                                                <i class="fa fa-times mr-1"></i>Hủy đơn
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

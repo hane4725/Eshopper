@@ -55,7 +55,7 @@ $flashError = getFlash('error');
 
                     <div class="wrap-input100 validate-input m-b-20">
                         <span class="label-input100">Điện thoại *</span>
-                        <input class="input100" type="text" name="soDienThoai" placeholder="Nhập số điện thoại" required>
+                        <input class="input100" type="tel" name="soDienThoai" placeholder="Nhập SĐT (10 số, bắt đầu bằng 0)" maxlength="10" pattern="0[0-9]{9}" title="Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)" required>
                         <span class="focus-input100"></span>
                     </div>
 

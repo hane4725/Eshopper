@@ -8,10 +8,10 @@ class NguoiDungModel {
         $this->db = Database::getConnection();
     }
 
-    // sp_LIST_MEMBER_N: Đăng nhập
+    // sp_LIST_MEMBER_N: Đăng nhập (so sánh chính xác chữ hoa/thường tên tài khoản bằng BINARY)
     public function kiemTraDangNhap($username, $matKhauMD5) {
         if (!$this->db) return null;
-        $sql = "SELECT *, UserName AS Username FROM nguoidung WHERE UserName = :user AND Matkhau = :pass LIMIT 1";
+        $sql = "SELECT *, UserName AS Username FROM nguoidung WHERE BINARY UserName = :user AND Matkhau = :pass LIMIT 1";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
             ':user' => $username,
@@ -81,11 +81,58 @@ class NguoiDungModel {
         ]);
     }
 
-    // sp_Admin_XoaUser: Xóa tài khoản
+    // Xóa mềm (khóa tài khoản - không xóa cứng để giữ lịch sử đơn hàng)
     public function xoaNguoiDung($username) {
         if (!$this->db) return false;
-        $sql = "DELETE FROM nguoidung WHERE Username = :user";
+        $sql = "UPDATE nguoidung SET TrangThai = 0 WHERE Username = :user";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([':user' => $username]);
+    }
+
+    // Mở khóa tài khoản
+    public function moKhoaNguoiDung($username) {
+        if (!$this->db) return false;
+        $sql = "UPDATE nguoidung SET TrangThai = 1 WHERE Username = :user";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([':user' => $username]);
+    }
+
+    // Cập nhật thông tin hồ sơ cá nhân
+    public function capNhatHoSo($username, $hoTen, $sdt, $email, $diaChi) {
+        if (!$this->db) return false;
+        $sqlCheckEmail = "SELECT COUNT(*) FROM nguoidung WHERE Email = :email AND LOWER(UserName) != LOWER(:user)";
+        $stmtCheck = $this->db->prepare($sqlCheckEmail);
+        $stmtCheck->execute([':email' => $email, ':user' => $username]);
+        if ($stmtCheck->fetchColumn() > 0) {
+            throw new Exception("Email này đã được sử dụng cho tài khoản khác!");
+        }
+
+        $sql = "UPDATE nguoidung SET HoTen = :hoten, SoDienThoai = :sdt, Email = :email, DiaChi = :diachi WHERE UserName = :user";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            ':hoten' => $hoTen,
+            ':sdt' => $sdt,
+            ':email' => $email,
+            ':diachi' => $diaChi,
+            ':user' => $username
+        ]);
+    }
+
+    // Đổi mật khẩu (kiểm tra mật khẩu cũ)
+    public function doiMatKhau($username, $matKhauCuMD5, $matKhauMoiMD5) {
+        if (!$this->db) return false;
+        $sqlCheck = "SELECT COUNT(*) FROM nguoidung WHERE UserName = :user AND Matkhau = :oldPass";
+        $stmtCheck = $this->db->prepare($sqlCheck);
+        $stmtCheck->execute([':user' => $username, ':oldPass' => $matKhauCuMD5]);
+        if ($stmtCheck->fetchColumn() == 0) {
+            throw new Exception("Mật khẩu hiện tại không chính xác!");
+        }
+
+        $sql = "UPDATE nguoidung SET Matkhau = :newPass WHERE UserName = :user";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            ':newPass' => $matKhauMoiMD5,
+            ':user' => $username
+        ]);
     }
 }

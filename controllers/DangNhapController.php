@@ -29,6 +29,10 @@ class DangNhapController {
             $account = $nguoiDungModel->kiemTraDangNhap($user, $passMD5);
 
             if ($account) {
+                if ((int)($account['TrangThai'] ?? 1) !== 1) {
+                    setFlash('error', 'Tài khoản của bạn đã bị khóa! Vui lòng liên hệ quản trị viên.');
+                    redirect(BASE_URL . '/index.php?controller=DangNhap');
+                }
                 $uName = $account['UserName'] ?? $account['Username'] ?? $user;
                 $uRole = (int)($account['Quyen'] ?? $account['quyen'] ?? 1);
                 $_SESSION['User'] = $uName;

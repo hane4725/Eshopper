@@ -4,7 +4,33 @@ require_once __DIR__ . '/../../models/HangSanXuatModel.php';
 class QuanLyHangController {
     public function index() {
         $hangModel = new HangSanXuatModel();
-        $dsHang = $hangModel->layTatCaHang();
+        $dsHangAll = $hangModel->layTatCaHang(false);
+
+        $trangThaiFilter = $_GET['trang_thai'] ?? 'all';
+        if (!in_array($trangThaiFilter, ['all', '1', '0'], true)) {
+            $trangThaiFilter = 'all';
+        }
+
+        $countAll = count($dsHangAll);
+        $countActive = 0;
+        $countHidden = 0;
+        foreach ($dsHangAll as $h) {
+            if ((int)($h['TrangThai'] ?? 1) === 1) $countActive++;
+            else $countHidden++;
+        }
+
+        if ($trangThaiFilter === '1') {
+            $dsHang = array_values(array_filter($dsHangAll, function($h) {
+                return (int)($h['TrangThai'] ?? 1) === 1;
+            }));
+        } elseif ($trangThaiFilter === '0') {
+            $dsHang = array_values(array_filter($dsHangAll, function($h) {
+                return (int)($h['TrangThai'] ?? 1) === 0;
+            }));
+        } else {
+            $dsHang = $dsHangAll;
+        }
+
         $pageTitle = "Quản Lý Hãng Sản Xuất";
         require_once __DIR__ . '/../views/danh-sach-hang.php';
     }
@@ -66,14 +92,27 @@ class QuanLyHangController {
 
     public function xoa() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
-            setFlash('error', 'Yêu cầu xóa không hợp lệ!');
+            setFlash('error', 'Yêu cầu không hợp lệ!');
             redirect(BASE_URL . '/admin/index.php?controller=QuanLyHang');
         }
 
         $id = isset($_POST['nId']) ? (int)$_POST['nId'] : 0;
         $hangModel = new HangSanXuatModel();
         $hangModel->xoaHang($id);
-        setFlash('success', 'Đã xóa hãng sản xuất!');
+        setFlash('success', 'Đã ẩn hãng sản xuất thành công!');
+        redirect(BASE_URL . '/admin/index.php?controller=QuanLyHang');
+    }
+
+    public function khoiPhuc() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !verify_csrf()) {
+            setFlash('error', 'Yêu cầu không hợp lệ!');
+            redirect(BASE_URL . '/admin/index.php?controller=QuanLyHang');
+        }
+
+        $id = isset($_POST['nId']) ? (int)$_POST['nId'] : 0;
+        $hangModel = new HangSanXuatModel();
+        $hangModel->khoiPhucHang($id);
+        setFlash('success', 'Đã khôi phục hãng sản xuất thành công!');
         redirect(BASE_URL . '/admin/index.php?controller=QuanLyHang');
     }
 }

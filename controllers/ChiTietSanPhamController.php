@@ -25,11 +25,6 @@ class ChiTietSanPhamController {
     }
 
     public function themVaoGio() {
-        if (!isset($_SESSION['User'])) {
-            setFlash('warning', 'Vui lòng đăng nhập để mua hàng!');
-            redirect(BASE_URL . '/index.php?controller=DangNhap');
-        }
-
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $productId = isset($_POST['productId']) ? (int)$_POST['productId'] : 0;
             $soLuong = isset($_POST['soLuong']) ? (int)$_POST['soLuong'] : 1;
@@ -40,18 +35,22 @@ class ChiTietSanPhamController {
             $sp = $sanPhamModel->layChiTietSanPham($productId);
 
             if (!$sp) {
-                setFlash('error', 'Sản phẩm không tồn tại!');
+                setFlash('error', 'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh!');
                 redirect(BASE_URL . '/index.php?controller=TrangChu');
             }
 
-            $gioHangModel = new GioHangModel();
-            $gioHienTai = $gioHangModel->layGioHang($_SESSION['User']);
             $daCoTrongGio = 0;
-            foreach ($gioHienTai as $item) {
-                if ((int)$item['ProductID'] === $productId) {
-                    $daCoTrongGio = (int)$item['SoLuong'];
-                    break;
+            if (isset($_SESSION['User'])) {
+                $gioHangModel = new GioHangModel();
+                $gioHienTai = $gioHangModel->layGioHang($_SESSION['User']);
+                foreach ($gioHienTai as $item) {
+                    if ((int)$item['ProductID'] === $productId) {
+                        $daCoTrongGio = (int)$item['SoLuong'];
+                        break;
+                    }
                 }
+            } else {
+                $daCoTrongGio = (int)($_SESSION['guest_cart'][$productId] ?? 0);
             }
 
             if (($daCoTrongGio + $soLuong) > (int)$sp['SoLuongTon']) {
@@ -59,7 +58,14 @@ class ChiTietSanPhamController {
                 redirect(BASE_URL . '/index.php?controller=ChiTietSanPham&nId=' . $productId);
             }
 
-            $gioHangModel->themVaoGioHang($_SESSION['User'], $productId, $soLuong);
+            if (isset($_SESSION['User'])) {
+                $gioHangModel->themVaoGioHang($_SESSION['User'], $productId, $soLuong);
+            } else {
+                if (!isset($_SESSION['guest_cart']) || !is_array($_SESSION['guest_cart'])) {
+                    $_SESSION['guest_cart'] = [];
+                }
+                $_SESSION['guest_cart'][$productId] = $daCoTrongGio + $soLuong;
+            }
             setFlash('success', 'Đã thêm sản phẩm vào giỏ hàng thành công!');
             redirect(BASE_URL . '/index.php?controller=GioHang');
         }

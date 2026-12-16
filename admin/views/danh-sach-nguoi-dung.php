@@ -4,6 +4,29 @@
     <h3 class="font-weight-bold text-primary m-0"><i class="fas fa-users mr-2"></i>Quản Lý Người Dùng & Phân Quyền</h3>
 </div>
 
+<!-- Tab lọc trạng thái -->
+<?php
+    $uTabBase = BASE_URL . '/admin/index.php?controller=QuanLyNguoiDung';
+    $curUTab = $trangThaiFilter ?? 'all';
+?>
+<ul class="nav nav-tabs mb-3 font-weight-bold">
+    <li class="nav-item">
+        <a class="nav-link <?= ($curUTab === 'all') ? 'active text-primary' : 'text-secondary' ?>" href="<?= $uTabBase ?>&trang_thai=all">
+            Tất cả <span class="badge badge-primary ml-1"><?= (int)($countAll ?? 0) ?></span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?= ($curUTab === '1') ? 'active text-success' : 'text-secondary' ?>" href="<?= $uTabBase ?>&trang_thai=1">
+            Hoạt động <span class="badge badge-success ml-1"><?= (int)($countActive ?? 0) ?></span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?= ($curUTab === '0') ? 'active text-danger' : 'text-secondary' ?>" href="<?= $uTabBase ?>&trang_thai=0">
+            Đã khóa <span class="badge badge-danger ml-1"><?= (int)($countLocked ?? 0) ?></span>
+        </a>
+    </li>
+</ul>
+
 <div class="table-responsive">
     <table class="table table-bordered table-hover text-center bg-white shadow-sm">
         <thead class="bg-primary text-white">
@@ -13,6 +36,7 @@
                 <th>Số Điện Thoại</th>
                 <th>Email</th>
                 <th>Địa Chỉ</th>
+                <th>Trạng Thái</th>
                 <th style="min-width: 220px;">Cấp Quyền Hệ Thống</th>
                 <th>Thao Tác</th>
             </tr>
@@ -26,9 +50,10 @@
                         $isTargetSuper = isSuperAdmin($uName);
                         $isSelf = strcasecmp($uName, $_SESSION['User'] ?? '') === 0;
                         $isTargetAdmin = ((int)$u['Quyen'] === ROLE_ADMIN);
+                        $isActiveUser = ((int)($u['TrangThai'] ?? 1) === 1);
                         $canManage = !$isTargetSuper && !$isSelf && ($isCurrentSuper || !$isTargetAdmin);
                     ?>
-                    <tr>
+                    <tr class="<?= $isActiveUser ? '' : 'table-secondary' ?>">
                         <td class="align-middle font-weight-bold text-primary">
                             <?= htmlspecialchars($uName) ?>
                             <?php if ($isTargetSuper): ?>
@@ -39,6 +64,13 @@
                         <td class="align-middle"><?= htmlspecialchars($u['SoDienThoai']) ?></td>
                         <td class="align-middle"><?= htmlspecialchars($u['Email']) ?></td>
                         <td class="align-middle text-left"><?= htmlspecialchars($u['DiaChi']) ?></td>
+                        <td class="align-middle">
+                            <?php if ($isActiveUser): ?>
+                                <span class="badge badge-success px-2 py-1">Hoạt động</span>
+                            <?php else: ?>
+                                <span class="badge badge-danger px-2 py-1">Đã khóa</span>
+                            <?php endif; ?>
+                        </td>
                         <td class="align-middle">
                             <?php if ($isTargetSuper): ?>
                                 <span class="badge badge-danger px-2 py-1"><i class="fas fa-crown mr-1"></i>Super Admin (Gốc)</span>
@@ -67,13 +99,23 @@
                             <?php elseif ($isSelf): ?>
                                 <span class="badge badge-secondary p-1">Đang đăng nhập</span>
                             <?php elseif ($canManage): ?>
-                                <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyNguoiDung&action=xoa" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa tài khoản này?')">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="user" value="<?= htmlspecialchars($uName) ?>">
-                                    <button type="submit" class="btn btn-sm btn-danger">
-                                        <i class="fa fa-trash"></i> Xóa
-                                    </button>
-                                </form>
+                                <?php if ($isActiveUser): ?>
+                                    <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyNguoiDung&action=xoa" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn khóa tài khoản này?')">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="user" value="<?= htmlspecialchars($uName) ?>">
+                                        <button type="submit" class="btn btn-sm btn-warning">
+                                            <i class="fa fa-lock"></i> Khóa
+                                        </button>
+                                    </form>
+                                <?php else: ?>
+                                    <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyNguoiDung&action=khoiPhuc" method="POST" class="d-inline">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="user" value="<?= htmlspecialchars($uName) ?>">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="fa fa-unlock"></i> Mở khóa
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <span class="badge badge-light text-muted border p-1">Không có quyền</span>
                             <?php endif; ?>
@@ -82,7 +124,7 @@
                 <?php endforeach; ?>
             <?php else: ?>
                 <tr>
-                    <td colspan="7" class="text-muted py-4">Chưa có người dùng nào.</td>
+                    <td colspan="8" class="text-muted py-4">Chưa có người dùng nào.</td>
                 </tr>
             <?php endif; ?>
         </tbody>

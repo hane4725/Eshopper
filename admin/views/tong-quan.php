@@ -71,6 +71,114 @@
 </div>
 
 <?php if ($adminRole === 0): ?>
+<!-- Thống kê doanh thu & Sản phẩm bán chạy -->
+<div class="row mt-2">
+    <div class="col-md-4 mb-4">
+        <div class="card border-left-success shadow-sm p-3 h-100" style="border-left: 4px solid #28a745; border-radius: 10px;">
+            <div class="text-muted small font-weight-bold text-uppercase">Tổng Doanh Thu (Đơn hoàn thành)</div>
+            <h3 class="font-weight-bold text-success mt-2 mb-1"><?= number_format((float)($thongKeDT['tongDoanhThu'] ?? 0), 0, ',', '.') ?> đ</h3>
+            <div class="small text-muted">Tháng này: <strong class="text-dark"><?= number_format((float)($thongKeDT['doanhThuThangNay'] ?? 0), 0, ',', '.') ?> đ</strong></div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm p-3 h-100" style="border-left: 4px solid #ffc107; border-radius: 10px;">
+            <div class="text-muted small font-weight-bold text-uppercase">Đơn Chờ Xử Lý</div>
+            <h3 class="font-weight-bold text-warning mt-2 mb-1"><?= (int)($thongKeDT['donChoXuLy'] ?? 0) ?> đơn</h3>
+            <div class="small text-muted">Hoàn thành: <strong class="text-success"><?= (int)($thongKeDT['donHoanThanh'] ?? 0) ?></strong> | Đã hủy: <strong class="text-danger"><?= (int)($thongKeDT['donDaHuy'] ?? 0) ?></strong></div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm p-3 h-100" style="border-left: 4px solid #007bff; border-radius: 10px;">
+            <div class="text-muted small font-weight-bold text-uppercase">Tỷ Lệ Hoàn Thành</div>
+            <?php
+                $tyLe = ($tongDH > 0) ? round(((int)($thongKeDT['donHoanThanh'] ?? 0) / $tongDH) * 100, 1) : 0;
+            ?>
+            <h3 class="font-weight-bold text-primary mt-2 mb-1"><?= $tyLe ?>%</h3>
+            <div class="small text-muted">Trên tổng số <strong><?= (int)$tongDH ?></strong> đơn hàng</div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-1 mb-4">
+    <div class="col-lg-7 mb-4 mb-lg-0">
+        <div class="card shadow-sm p-3 h-100" style="border-radius: 10px;">
+            <h5 class="font-weight-bold mb-3 text-primary"><i class="fas fa-chart-bar mr-1"></i>Biểu Đồ Doanh Thu Theo Tháng</h5>
+            <?php if (!empty($doanhThuThang)): ?>
+                <canvas id="revenueChart" height="140"></canvas>
+            <?php else: ?>
+                <p class="text-muted text-center my-5">Chưa có đơn hàng hoàn thành để vẽ biểu đồ doanh thu.</p>
+            <?php endif; ?>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm p-3 h-100" style="border-radius: 10px;">
+            <h5 class="font-weight-bold mb-3 text-primary"><i class="fas fa-fire mr-1 text-danger"></i>Top 5 Sản Phẩm Bán Chạy</h5>
+            <?php if (!empty($topSanPham)): ?>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Sản Phẩm</th>
+                                <th class="text-center">Đã Bán</th>
+                                <th class="text-right">Doanh Thu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($topSanPham as $tp): ?>
+                                <tr>
+                                    <td class="align-middle small font-weight-bold"><?= htmlspecialchars($tp['TenSanPham']) ?></td>
+                                    <td class="align-middle text-center"><span class="badge badge-success"><?= (int)$tp['TongBan'] ?></span></td>
+                                    <td class="align-middle text-right text-danger small font-weight-bold"><?= number_format((float)$tp['DoanhThu'], 0, ',', '.') ?> đ</td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <p class="text-muted text-center my-5">Chưa có dữ liệu sản phẩm bán chạy.</p>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+
+<?php if (!empty($doanhThuThang)): ?>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+    var ctx = document.getElementById('revenueChart');
+    if (!ctx) return;
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: <?= json_encode(array_column($doanhThuThang, 'Thang')) ?>,
+            datasets: [{
+                label: 'Doanh thu (VNĐ)',
+                data: <?= json_encode(array_map('floatval', array_column($doanhThuThang, 'DoanhThu'))) ?>,
+                backgroundColor: 'rgba(0, 120, 255, 0.75)',
+                borderColor: 'rgba(0, 120, 255, 1)',
+                borderWidth: 1,
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString('vi-VN') + ' đ';
+                        }
+                    }
+                }
+            }
+        }
+    });
+})();
+</script>
+<?php endif; ?>
+
 <div class="mt-4">
     <h5 class="font-weight-bold mb-3"><i class="fas fa-clock mr-1"></i>Đơn Hàng Gần Đây</h5>
     <div class="table-responsive">

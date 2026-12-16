@@ -25,11 +25,13 @@ class DonHangModel {
             ]);
 
             // 2. Tạo đơn hàng mới trong bảng DonHang
-            $sqlOrder = "INSERT INTO DonHang (UserName, NgayDat, TongTien, TrangThai, DiaChiGiaoHang, PhuongThucThanhToan)
-                         VALUES (:user, NOW(), :tongtien, 0, :diachi, :phuongthuc)";
+            $sqlOrder = "INSERT INTO DonHang (UserName, HoTenNguoiNhan, SdtNguoiNhan, NgayDat, TongTien, TrangThai, DiaChiGiaoHang, PhuongThucThanhToan)
+                         VALUES (:user, :hoten, :sdt, NOW(), :tongtien, 0, :diachi, :phuongthuc)";
             $stmtOrder = $this->db->prepare($sqlOrder);
             $stmtOrder->execute([
                 ':user' => $username,
+                ':hoten' => $hoten,
+                ':sdt' => $sdt,
                 ':tongtien' => $tongtien,
                 ':diachi' => $diachi,
                 ':phuongthuc' => $phuongthuc
@@ -96,11 +98,99 @@ class DonHangModel {
         }
     }
 
+    // Thanh toán đơn hàng cho Khách vãng lai (không cần tài khoản, UserName = NULL)
+    public function thanhToanDonHangKhachVangLai($guestCart, $hoten, $sdt, $diachi, $phuongthuc) {
+        if (!$this->db) return false;
+        if (empty($guestCart) || !is_array($guestCart)) {
+            throw new Exception("Giỏ hàng của bạn đang trống!");
+        }
+        try {
+            $this->db->beginTransaction();
+
+            $validatedItems = [];
+            $tongTienHang = 0;
+
+            $sqlLock = "SELECT sp.ProductID, sp.TenSanPham, sp.Gia, sp.SoLuongTon, sp.TrangThai AS SpTrangThai, COALESCE(dm.TrangThai, 1) AS DmTrangThai
+                        FROM SanPham sp
+                        LEFT JOIN DanhMuc dm ON sp.CategoryID = dm.CategoryID
+                        WHERE sp.ProductID = :pid
+                        FOR UPDATE";
+            $stmtLock = $this->db->prepare($sqlLock);
+
+            foreach ($guestCart as $pid => $qty) {
+                $pid = (int)$pid;
+                $qty = (int)$qty;
+                if ($pid <= 0 || $qty <= 0) continue;
+
+                $stmtLock->execute([':pid' => $pid]);
+                $sp = $stmtLock->fetch();
+                if (!$sp || (int)$sp['SpTrangThai'] !== 1 || (int)$sp['DmTrangThai'] !== 1) {
+                    throw new Exception("Có sản phẩm trong giỏ đã ngừng kinh doanh, vui lòng kiểm tra lại giỏ hàng!");
+                }
+                if ($qty > (int)$sp['SoLuongTon']) {
+                    throw new Exception("Sản phẩm \"" . $sp['TenSanPham'] . "\" chỉ còn " . (int)$sp['SoLuongTon'] . " cái trong kho!");
+                }
+
+                $tongTienHang += (float)$sp['Gia'] * $qty;
+                $validatedItems[] = [
+                    'ProductID' => $pid,
+                    'SoLuong' => $qty,
+                    'Gia' => (float)$sp['Gia']
+                ];
+            }
+
+            if (empty($validatedItems)) {
+                throw new Exception("Giỏ hàng của bạn đang trống!");
+            }
+
+            $tongThanhToan = $tongTienHang + 30000;
+
+            $sqlOrder = "INSERT INTO DonHang (UserName, HoTenNguoiNhan, SdtNguoiNhan, NgayDat, TongTien, TrangThai, DiaChiGiaoHang, PhuongThucThanhToan)
+                         VALUES (NULL, :hoten, :sdt, NOW(), :tongtien, 0, :diachi, :phuongthuc)";
+            $stmtOrder = $this->db->prepare($sqlOrder);
+            $stmtOrder->execute([
+                ':hoten' => $hoten,
+                ':sdt' => $sdt,
+                ':tongtien' => $tongThanhToan,
+                ':diachi' => $diachi,
+                ':phuongthuc' => $phuongthuc
+            ]);
+            $orderId = $this->db->lastInsertId();
+
+            $sqlDetail = "INSERT INTO ChiTietDonHang (OrderID, ProductID, SoLuong, GiaTaiThoiDiemMua)
+                          VALUES (:orderId, :pid, :qty, :gia)";
+            $stmtDetail = $this->db->prepare($sqlDetail);
+
+            $sqlDeductStock = "UPDATE SanPham SET SoLuongTon = SoLuongTon - :qty WHERE ProductID = :pid";
+            $stmtDeductStock = $this->db->prepare($sqlDeductStock);
+
+            foreach ($validatedItems as $item) {
+                $stmtDetail->execute([
+                    ':orderId' => $orderId,
+                    ':pid' => $item['ProductID'],
+                    ':qty' => $item['SoLuong'],
+                    ':gia' => $item['Gia']
+                ]);
+                $stmtDeductStock->execute([
+                    ':qty' => $item['SoLuong'],
+                    ':pid' => $item['ProductID']
+                ]);
+            }
+
+            $this->db->commit();
+            return $orderId;
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
     // Lịch sử đơn hàng của 1 khách hàng
     public function layLichSuDonHang($username) {
         if (!$this->db) return [];
         $sql = "SELECT dh.*, dh.DiaChiGiaoHang AS DiaChi, dh.PhuongThucThanhToan AS PhuongThuc,
-                       nd.HoTen, nd.SoDienThoai
+                       COALESCE(dh.HoTenNguoiNhan, nd.HoTen) AS HoTen,
+                       COALESCE(dh.SdtNguoiNhan, nd.SoDienThoai) AS SoDienThoai
                 FROM DonHang dh
                 LEFT JOIN NguoiDung nd ON dh.UserName = nd.UserName
                 WHERE dh.UserName = :user 
@@ -114,7 +204,8 @@ class DonHangModel {
     public function layTatCaDonHang() {
         if (!$this->db) return [];
         $sql = "SELECT dh.*, dh.DiaChiGiaoHang AS DiaChi, dh.PhuongThucThanhToan AS PhuongThuc,
-                       nd.HoTen, nd.SoDienThoai
+                       COALESCE(dh.HoTenNguoiNhan, nd.HoTen, 'Khách vãng lai') AS HoTen,
+                       COALESCE(dh.SdtNguoiNhan, nd.SoDienThoai, '') AS SoDienThoai
                 FROM DonHang dh
                 LEFT JOIN NguoiDung nd ON dh.UserName = nd.UserName
                 ORDER BY dh.OrderID DESC";
@@ -123,15 +214,160 @@ class DonHangModel {
         return $stmt->fetchAll();
     }
 
-    // Cập nhật trạng thái đơn (0: Chờ xử lý, 1: Đã xác nhận, 2: Đang giao, 3: Đã giao/hoàn tất)
+    // Tra cứu đơn hàng bằng Mã đơn + SĐT nhận hàng (cho Khách vãng lai & Khách hàng)
+    public function traCuuDonHang($orderId, $sdt) {
+        if (!$this->db) return null;
+        $sql = "SELECT dh.*, dh.DiaChiGiaoHang AS DiaChi, dh.PhuongThucThanhToan AS PhuongThuc,
+                       COALESCE(dh.HoTenNguoiNhan, nd.HoTen, 'Khách vãng lai') AS HoTen,
+                       COALESCE(dh.SdtNguoiNhan, nd.SoDienThoai, '') AS SoDienThoai
+                FROM DonHang dh
+                LEFT JOIN NguoiDung nd ON dh.UserName = nd.UserName
+                WHERE dh.OrderID = :id AND COALESCE(dh.SdtNguoiNhan, nd.SoDienThoai) = :sdt
+                LIMIT 1";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute([':id' => (int)$orderId, ':sdt' => $sdt]);
+        return $stmt->fetch();
+    }
+
+    // Cập nhật trạng thái đơn (0: Chờ xử lý, 1: Đã xác nhận, 2: Đang giao, 3: Đã hoàn thành, 4: Đã hủy)
+    // Tự động hoàn tồn kho khi chuyển sang trạng thái Đã hủy (4)
     public function capNhatTrangThai($orderId, $trangThaiMoi) {
         if (!$this->db) return false;
-        $sql = "UPDATE DonHang SET TrangThai = :trangthai WHERE OrderID = :id";
+        try {
+            $this->db->beginTransaction();
+
+            $stmtOld = $this->db->prepare("SELECT TrangThai FROM DonHang WHERE OrderID = :id FOR UPDATE");
+            $stmtOld->execute([':id' => $orderId]);
+            $oldRow = $stmtOld->fetch();
+            if (!$oldRow) {
+                $this->db->rollBack();
+                return false;
+            }
+            $trangThaiCu = (int)$oldRow['TrangThai'];
+
+            // Nếu chuyển từ chưa hủy -> Đã hủy (4): hoàn trả tồn kho
+            if ($trangThaiCu !== 4 && (int)$trangThaiMoi === 4) {
+                $stmtItems = $this->db->prepare("SELECT ProductID, SoLuong FROM ChiTietDonHang WHERE OrderID = :id");
+                $stmtItems->execute([':id' => $orderId]);
+                $items = $stmtItems->fetchAll();
+
+                $stmtRestore = $this->db->prepare("UPDATE SanPham SET SoLuongTon = SoLuongTon + :qty WHERE ProductID = :pid");
+                foreach ($items as $item) {
+                    $stmtRestore->execute([
+                        ':qty' => (int)$item['SoLuong'],
+                        ':pid' => (int)$item['ProductID']
+                    ]);
+                }
+            }
+
+            $sql = "UPDATE DonHang SET TrangThai = :trangthai WHERE OrderID = :id";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([
+                ':trangthai' => (int)$trangThaiMoi,
+                ':id' => $orderId
+            ]);
+
+            $this->db->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            return false;
+        }
+    }
+
+    // Khách hàng tự hủy đơn khi còn ở trạng thái Chờ xử lý (0) + hoàn tồn kho
+    public function huyDonHangKhach($orderId, $username) {
+        if (!$this->db) return false;
+        try {
+            $this->db->beginTransaction();
+
+            $stmt = $this->db->prepare("SELECT UserName, TrangThai FROM DonHang WHERE OrderID = :id FOR UPDATE");
+            $stmt->execute([':id' => $orderId]);
+            $order = $stmt->fetch();
+
+            if (!$order || strcasecmp($order['UserName'], $username) !== 0) {
+                throw new Exception("Không tìm thấy đơn hàng của bạn!");
+            }
+            if ((int)$order['TrangThai'] !== 0) {
+                throw new Exception("Chỉ có thể hủy đơn hàng đang ở trạng thái Chờ xử lý!");
+            }
+
+            // Hoàn trả số lượng tồn kho
+            $stmtItems = $this->db->prepare("SELECT ProductID, SoLuong FROM ChiTietDonHang WHERE OrderID = :id");
+            $stmtItems->execute([':id' => $orderId]);
+            $items = $stmtItems->fetchAll();
+
+            $stmtRestore = $this->db->prepare("UPDATE SanPham SET SoLuongTon = SoLuongTon + :qty WHERE ProductID = :pid");
+            foreach ($items as $item) {
+                $stmtRestore->execute([
+                    ':qty' => (int)$item['SoLuong'],
+                    ':pid' => (int)$item['ProductID']
+                ]);
+            }
+
+            $stmtUp = $this->db->prepare("UPDATE DonHang SET TrangThai = 4 WHERE OrderID = :id");
+            $stmtUp->execute([':id' => $orderId]);
+
+            $this->db->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    // Thống kê tổng quan doanh thu (chỉ tính đơn Đã hoàn thành = 3)
+    public function layThongKeDoanhThu() {
+        if (!$this->db) {
+            return ['tongDoanhThu' => 0, 'doanhThuThangNay' => 0, 'donHoanThanh' => 0, 'donChoXuLy' => 0, 'donDaHuy' => 0];
+        }
+        $sql = "SELECT
+                    COALESCE(SUM(CASE WHEN TrangThai = 3 THEN TongTien ELSE 0 END), 0) AS tongDoanhThu,
+                    COALESCE(SUM(CASE WHEN TrangThai = 3 AND YEAR(NgayDat) = YEAR(CURDATE()) AND MONTH(NgayDat) = MONTH(CURDATE()) THEN TongTien ELSE 0 END), 0) AS doanhThuThangNay,
+                    SUM(CASE WHEN TrangThai = 3 THEN 1 ELSE 0 END) AS donHoanThanh,
+                    SUM(CASE WHEN TrangThai = 0 THEN 1 ELSE 0 END) AS donChoXuLy,
+                    SUM(CASE WHEN TrangThai = 4 THEN 1 ELSE 0 END) AS donDaHuy
+                FROM DonHang";
         $stmt = $this->db->prepare($sql);
-        return $stmt->execute([
-            ':trangthai' => $trangThaiMoi,
-            ':id' => $orderId
-        ]);
+        $stmt->execute();
+        return $stmt->fetch() ?: ['tongDoanhThu' => 0, 'doanhThuThangNay' => 0, 'donHoanThanh' => 0, 'donChoXuLy' => 0, 'donDaHuy' => 0];
+    }
+
+    // Doanh thu theo tháng (6 tháng gần nhất có đơn hoàn thành)
+    public function layDoanhThuTheoThang($limit = 6) {
+        if (!$this->db) return [];
+        $sql = "SELECT DATE_FORMAT(NgayDat, '%Y-%m') AS KyThang,
+                       DATE_FORMAT(NgayDat, '%m/%Y') AS Thang,
+                       COALESCE(SUM(TongTien), 0) AS DoanhThu,
+                       COUNT(*) AS SoDon
+                FROM DonHang
+                WHERE TrangThai = 3
+                GROUP BY KyThang, Thang
+                ORDER BY KyThang ASC
+                LIMIT :limit";
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':limit', (int)$limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    // Top sản phẩm bán chạy (tính trên đơn Đã hoàn thành = 3)
+    public function layTopSanPhamBanChay($limit = 5) {
+        if (!$this->db) return [];
+        $sql = "SELECT sp.ProductID, sp.TenSanPham, sp.HinhAnh, sp.SoLuongTon,
+                       SUM(ct.SoLuong) AS TongBan,
+                       SUM(ct.SoLuong * ct.GiaTaiThoiDiemMua) AS DoanhThu
+                FROM ChiTietDonHang ct
+                INNER JOIN DonHang dh ON ct.OrderID = dh.OrderID
+                INNER JOIN SanPham sp ON ct.ProductID = sp.ProductID
+                WHERE dh.TrangThai = 3
+                GROUP BY sp.ProductID, sp.TenSanPham, sp.HinhAnh, sp.SoLuongTon
+                ORDER BY TongBan DESC
+                LIMIT :limit";
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':limit', (int)$limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
     }
 
     // Lấy chi tiết đơn hàng
@@ -151,7 +387,8 @@ class DonHangModel {
     public function layDonHangTheoId($orderId) {
         if (!$this->db) return null;
         $sql = "SELECT dh.*, dh.DiaChiGiaoHang AS DiaChi, dh.PhuongThucThanhToan AS PhuongThuc,
-                       nd.HoTen, nd.SoDienThoai
+                       COALESCE(dh.HoTenNguoiNhan, nd.HoTen, 'Khách vãng lai') AS HoTen,
+                       COALESCE(dh.SdtNguoiNhan, nd.SoDienThoai, '') AS SoDienThoai
                 FROM DonHang dh
                 LEFT JOIN NguoiDung nd ON dh.UserName = nd.UserName
                 WHERE dh.OrderID = :id LIMIT 1";
