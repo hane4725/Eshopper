@@ -170,7 +170,7 @@ class QuanLySanPhamController {
         }
 
         $dsDanhMuc = $dmModel->layTatCaDanhMuc(false);
-        $dsHang = $hsxModel->layTatCaHang();
+        $dsHang = $hsxModel->layTatCaHang(false);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!verify_csrf()) {

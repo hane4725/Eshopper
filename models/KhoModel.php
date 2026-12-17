@@ -104,9 +104,6 @@ class KhoModel {
                 if ($loaiPhieu === 'XUAT' && $m['soLuong'] > (int)$sp['SoLuongTon']) {
                     throw new Exception("Sản phẩm \"" . $sp['TenSanPham'] . "\" chỉ còn tồn " . (int)$sp['SoLuongTon'] . ", không đủ để xuất " . $m['soLuong'] . "!");
                 }
-                if ($m['donGia'] <= 0) {
-                    $m['donGia'] = (int)$sp['Gia'];
-                }
                 $tongSL += $m['soLuong'];
                 $tongGT += $m['soLuong'] * $m['donGia'];
             }

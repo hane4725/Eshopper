@@ -23,7 +23,7 @@
     </a>
 </div>
 
-<form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyKho&action=lapPhieu" method="POST">
+<form id="formLapPhieuKho" action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyKho&action=lapPhieu" method="POST">
     <?= csrf_field() ?>
     <div class="row mb-4">
         <div class="col-md-4 form-group">
@@ -141,5 +141,45 @@ function xoaDongSP(btn) {
 
 $(document).ready(function() {
     themDongSP();
+
+    var confirmedLowPrice = false;
+    $('#formLapPhieuKho').on('submit', function(e) {
+        if (confirmedLowPrice) return true;
+
+        var loai = $('select[name="loaiPhieu"]').val();
+        if (loai !== 'XUAT') return true;
+
+        var canhBao = [];
+        $('#khoBody tr').each(function() {
+            var sel = $(this).find('select[name="productId[]"]')[0];
+            if (!sel || !sel.value) return;
+            var opt = sel.options[sel.selectedIndex];
+            var giaBan = parseFloat(opt.getAttribute('data-gia') || '0');
+            var donGia = parseFloat($(this).find('input[name="donGia[]"]').val() || '0');
+            if (giaBan > 0 && donGia < giaBan * 0.5) {
+                canhBao.push(opt.text.split(' (Tồn:')[0] + ' (Xuất: ' + donGia.toLocaleString('vi-VN') + ' đ / Giá bán: ' + giaBan.toLocaleString('vi-VN') + ' đ)');
+            }
+        });
+
+        if (canhBao.length > 0) {
+            e.preventDefault();
+            var form = this;
+            Swal.fire({
+                title: 'Cảnh báo đơn giá xuất thấp!',
+                html: 'Các sản phẩm sau có đơn giá xuất <b>nhỏ hơn 50% giá bán hiện tại</b>:<br><br><div class="text-left small">' + canhBao.join('<br>') + '</div><br>Bạn có chắc chắn muốn tiếp tục lập phiếu xuất?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Vẫn lập phiếu',
+                cancelButtonText: 'Quay lại kiểm tra'
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    confirmedLowPrice = true;
+                    form.submit();
+                }
+            });
+        }
+    });
 });
 </script>

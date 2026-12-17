@@ -38,7 +38,7 @@
                 <option value="-1" <?= ($sp['BrandID'] == 0) ? 'selected' : '' ?>>PC (Không dùng hãng)</option>
                 <?php foreach ($dsHang as $h): ?>
                     <option value="<?= $h['BrandID'] ?>" <?= ($h['BrandID'] == $sp['BrandID']) ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($h['TenHang']) ?>
+                        <?= htmlspecialchars($h['TenHang']) ?><?= ((int)($h['TrangThai'] ?? 1) === 0) ? ' [Đã ẩn]' : '' ?>
                     </option>
                 <?php endforeach; ?>
             </select>

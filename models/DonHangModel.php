@@ -230,7 +230,9 @@ class DonHangModel {
     }
 
     // Cập nhật trạng thái đơn (0: Chờ xử lý, 1: Đã xác nhận, 2: Đang giao, 3: Đã hoàn thành, 4: Đã hủy)
-    // Khóa trạng thái kết thúc (3, 4) và tự động hoàn tồn kho khi chuyển sang Đã hủy (4)
+    // Giữ toàn vẹn tồn kho 2 chiều:
+    // - Chưa hủy -> Đã hủy (4): cộng trả tồn kho
+    // - Đã hủy (4) -> Mở lại (0,1,2,3): kiểm tra đủ tồn kho rồi trừ lại tồn kho
     public function capNhatTrangThai($orderId, $trangThaiMoi) {
         if (!$this->db) return false;
         $trangThaiMoi = (int)$trangThaiMoi;
@@ -248,13 +250,13 @@ class DonHangModel {
             }
             $trangThaiCu = (int)$oldRow['TrangThai'];
 
-            // Khóa trạng thái kết thúc: Đã hoàn thành (3) hoặc Đã hủy (4) không được đổi nữa
-            if ($trangThaiCu === 3 || $trangThaiCu === 4) {
-                throw new Exception("Đơn hàng đã ở trạng thái kết thúc (Hoàn thành / Đã hủy), không thể thay đổi trạng thái!");
+            if ($trangThaiCu === $trangThaiMoi) {
+                $this->db->commit();
+                return true;
             }
 
-            // Nếu chuyển từ chưa hủy -> Đã hủy (4): hoàn trả tồn kho
-            if ($trangThaiMoi === 4) {
+            // Chiều 1: Chưa hủy -> Đã hủy (4): cộng trả tồn kho
+            if ($trangThaiCu !== 4 && $trangThaiMoi === 4) {
                 $stmtItems = $this->db->prepare("SELECT ProductID, SoLuong FROM ChiTietDonHang WHERE OrderID = :id");
                 $stmtItems->execute([':id' => $orderId]);
                 $items = $stmtItems->fetchAll();
@@ -262,6 +264,32 @@ class DonHangModel {
                 $stmtRestore = $this->db->prepare("UPDATE SanPham SET SoLuongTon = SoLuongTon + :qty WHERE ProductID = :pid");
                 foreach ($items as $item) {
                     $stmtRestore->execute([
+                        ':qty' => (int)$item['SoLuong'],
+                        ':pid' => (int)$item['ProductID']
+                    ]);
+                }
+            }
+            // Chiều 2: Đã hủy (4) -> Mở lại (0, 1, 2, 3): kiểm tra tồn kho và trừ lại
+            elseif ($trangThaiCu === 4 && $trangThaiMoi !== 4) {
+                $stmtItems = $this->db->prepare(
+                    "SELECT ct.ProductID, ct.SoLuong, sp.TenSanPham, sp.SoLuongTon
+                     FROM ChiTietDonHang ct
+                     INNER JOIN SanPham sp ON ct.ProductID = sp.ProductID
+                     WHERE ct.OrderID = :id
+                     FOR UPDATE"
+                );
+                $stmtItems->execute([':id' => $orderId]);
+                $items = $stmtItems->fetchAll();
+
+                foreach ($items as $item) {
+                    if ((int)$item['SoLuong'] > (int)$item['SoLuongTon']) {
+                        throw new Exception("Không thể mở lại đơn hàng! Sản phẩm \"" . $item['TenSanPham'] . "\" chỉ còn " . (int)$item['SoLuongTon'] . " cái trong kho.");
+                    }
+                }
+
+                $stmtDeduct = $this->db->prepare("UPDATE SanPham SET SoLuongTon = SoLuongTon - :qty WHERE ProductID = :pid");
+                foreach ($items as $item) {
+                    $stmtDeduct->execute([
                         ':qty' => (int)$item['SoLuong'],
                         ':pid' => (int)$item['ProductID']
                     ]);
