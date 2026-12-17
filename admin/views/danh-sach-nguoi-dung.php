@@ -80,7 +80,7 @@
                                     <input type="hidden" name="username" value="<?= htmlspecialchars($uName) ?>">
                                     <select name="quyen" class="form-control form-control-sm mr-2 font-weight-bold <?= ($u['Quyen'] == 0) ? 'text-danger' : (($u['Quyen'] == 2) ? 'text-primary' : 'text-dark') ?>" style="width: 165px;">
                                         <?php if ($isCurrentSuper): ?>
-                                            <option value="0" <?= ($u['Quyen'] == 0) ? 'selected' : '' ?>>Quản Trị Viên (0)</option>
+                                            <option value="0" <?= ($u['Quyen'] == 0) ? 'selected' : '' ?>>Quản Lý (0)</option>
                                         <?php endif; ?>
                                         <option value="2" <?= ($u['Quyen'] == 2) ? 'selected' : '' ?>>Nhân Viên (2)</option>
                                         <option value="1" <?= ($u['Quyen'] == 1) ? 'selected' : '' ?>>Khách Hàng (1)</option>
@@ -90,7 +90,7 @@
                                     </button>
                                 </form>
                             <?php else: ?>
-                                <span class="badge badge-warning text-dark px-2 py-1">Quản Trị Viên (0)</span>
+                                <span class="badge badge-warning text-dark px-2 py-1">Quản Lý (0)</span>
                             <?php endif; ?>
                         </td>
                         <td class="align-middle">

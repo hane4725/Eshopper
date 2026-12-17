@@ -30,7 +30,7 @@ class DangNhapController {
 
             if ($account) {
                 if ((int)($account['TrangThai'] ?? 1) !== 1) {
-                    setFlash('error', 'Tài khoản của bạn đã bị khóa! Vui lòng liên hệ quản trị viên.');
+                    setFlash('error', 'Tài khoản của bạn đã bị khóa! Vui lòng liên hệ quản lý.');
                     redirect(BASE_URL . '/index.php?controller=DangNhap');
                 }
                 $uName = $account['UserName'] ?? $account['Username'] ?? $user;

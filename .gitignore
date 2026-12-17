@@ -362,3 +362,6 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 /Webbanpc/Web.config
+
+# Graphify knowledge graph cache
+graphify-out/

@@ -8,7 +8,7 @@ require_once __DIR__ . '/../models/NguoiDungModel.php';
 
 // Kiểm tra đã đăng nhập chưa
 if (!isset($_SESSION['User'])) {
-    setFlash('warning', 'Vui lòng đăng nhập với tư cách Quản trị viên để truy cập trang này!');
+    setFlash('warning', 'Vui lòng đăng nhập với tư cách Quản lý để truy cập trang này!');
     redirect(BASE_URL . '/index.php?controller=DangNhap');
 }
 

@@ -68,11 +68,11 @@ class QuanLyNguoiDungController {
 
             if (!isSuperAdmin()) {
                 if ($quyenMoi === ROLE_ADMIN) {
-                    setFlash('error', 'Chỉ Super Admin (Admin) mới có quyền cấp quyền Quản trị viên!');
+                    setFlash('error', 'Chỉ Super Admin (Admin) mới có quyền cấp quyền Quản lý!');
                     redirect(BASE_URL . '/admin/index.php?controller=QuanLyNguoiDung');
                 }
                 if ((int)$target['Quyen'] === ROLE_ADMIN) {
-                    setFlash('error', 'Chỉ Super Admin (Admin) mới có quyền thay đổi quyền của Quản trị viên khác!');
+                    setFlash('error', 'Chỉ Super Admin (Admin) mới có quyền thay đổi quyền của Quản lý khác!');
                     redirect(BASE_URL . '/admin/index.php?controller=QuanLyNguoiDung');
                 }
             }
@@ -108,7 +108,7 @@ class QuanLyNguoiDungController {
         }
 
         if (!isSuperAdmin() && (int)$target['Quyen'] === ROLE_ADMIN) {
-            setFlash('error', 'Chỉ Super Admin (Admin) mới có quyền xóa Quản trị viên khác!');
+            setFlash('error', 'Chỉ Super Admin (Admin) mới có quyền khóa Quản lý khác!');
             redirect(BASE_URL . '/admin/index.php?controller=QuanLyNguoiDung');
         }
 
@@ -132,7 +132,7 @@ class QuanLyNguoiDungController {
         }
 
         if (!isSuperAdmin() && (int)$target['Quyen'] === ROLE_ADMIN) {
-            setFlash('error', 'Chỉ Super Admin (Admin) mới có quyền mở khóa Quản trị viên khác!');
+            setFlash('error', 'Chỉ Super Admin (Admin) mới có quyền mở khóa Quản lý khác!');
             redirect(BASE_URL . '/admin/index.php?controller=QuanLyNguoiDung');
         }
 
