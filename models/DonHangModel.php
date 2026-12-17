@@ -230,9 +230,13 @@ class DonHangModel {
     }
 
     // Cập nhật trạng thái đơn (0: Chờ xử lý, 1: Đã xác nhận, 2: Đang giao, 3: Đã hoàn thành, 4: Đã hủy)
-    // Tự động hoàn tồn kho khi chuyển sang trạng thái Đã hủy (4)
+    // Khóa trạng thái kết thúc (3, 4) và tự động hoàn tồn kho khi chuyển sang Đã hủy (4)
     public function capNhatTrangThai($orderId, $trangThaiMoi) {
         if (!$this->db) return false;
+        $trangThaiMoi = (int)$trangThaiMoi;
+        if (!in_array($trangThaiMoi, [0, 1, 2, 3, 4], true)) {
+            throw new Exception("Trạng thái đơn hàng không hợp lệ!");
+        }
         try {
             $this->db->beginTransaction();
 
@@ -240,13 +244,17 @@ class DonHangModel {
             $stmtOld->execute([':id' => $orderId]);
             $oldRow = $stmtOld->fetch();
             if (!$oldRow) {
-                $this->db->rollBack();
-                return false;
+                throw new Exception("Không tìm thấy đơn hàng #$orderId!");
             }
             $trangThaiCu = (int)$oldRow['TrangThai'];
 
+            // Khóa trạng thái kết thúc: Đã hoàn thành (3) hoặc Đã hủy (4) không được đổi nữa
+            if ($trangThaiCu === 3 || $trangThaiCu === 4) {
+                throw new Exception("Đơn hàng đã ở trạng thái kết thúc (Hoàn thành / Đã hủy), không thể thay đổi trạng thái!");
+            }
+
             // Nếu chuyển từ chưa hủy -> Đã hủy (4): hoàn trả tồn kho
-            if ($trangThaiCu !== 4 && (int)$trangThaiMoi === 4) {
+            if ($trangThaiMoi === 4) {
                 $stmtItems = $this->db->prepare("SELECT ProductID, SoLuong FROM ChiTietDonHang WHERE OrderID = :id");
                 $stmtItems->execute([':id' => $orderId]);
                 $items = $stmtItems->fetchAll();
@@ -263,15 +271,17 @@ class DonHangModel {
             $sql = "UPDATE DonHang SET TrangThai = :trangthai WHERE OrderID = :id";
             $stmt = $this->db->prepare($sql);
             $stmt->execute([
-                ':trangthai' => (int)$trangThaiMoi,
+                ':trangthai' => $trangThaiMoi,
                 ':id' => $orderId
             ]);
 
             $this->db->commit();
             return true;
         } catch (Exception $e) {
-            $this->db->rollBack();
-            return false;
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
     }
 
@@ -333,22 +343,42 @@ class DonHangModel {
         return $stmt->fetch() ?: ['tongDoanhThu' => 0, 'doanhThuThangNay' => 0, 'donHoanThanh' => 0, 'donChoXuLy' => 0, 'donDaHuy' => 0];
     }
 
-    // Doanh thu theo tháng (6 tháng gần nhất có đơn hoàn thành)
+    // Doanh thu 6 tháng gần nhất liên tiếp (tính đến tháng hiện tại, kể cả tháng = 0)
     public function layDoanhThuTheoThang($limit = 6) {
         if (!$this->db) return [];
+        $limit = max(1, (int)$limit);
+        $startDate = date('Y-m-01 00:00:00', strtotime('-' . ($limit - 1) . ' months'));
+
         $sql = "SELECT DATE_FORMAT(NgayDat, '%Y-%m') AS KyThang,
-                       DATE_FORMAT(NgayDat, '%m/%Y') AS Thang,
                        COALESCE(SUM(TongTien), 0) AS DoanhThu,
                        COUNT(*) AS SoDon
                 FROM DonHang
-                WHERE TrangThai = 3
-                GROUP BY KyThang, Thang
-                ORDER BY KyThang ASC
-                LIMIT :limit";
+                WHERE TrangThai = 3 AND NgayDat >= :startDate
+                GROUP BY KyThang";
         $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':limit', (int)$limit, PDO::PARAM_INT);
-        $stmt->execute();
-        return $stmt->fetchAll();
+        $stmt->execute([':startDate' => $startDate]);
+        $rows = $stmt->fetchAll();
+
+        $map = [];
+        foreach ($rows as $r) {
+            $map[$r['KyThang']] = [
+                'DoanhThu' => (float)$r['DoanhThu'],
+                'SoDon' => (int)$r['SoDon']
+            ];
+        }
+
+        $result = [];
+        for ($i = $limit - 1; $i >= 0; $i--) {
+            $ts = strtotime("-$i months");
+            $ky = date('Y-m', $ts);
+            $result[] = [
+                'KyThang' => $ky,
+                'Thang' => date('m/Y', $ts),
+                'DoanhThu' => $map[$ky]['DoanhThu'] ?? 0,
+                'SoDon' => $map[$ky]['SoDon'] ?? 0
+            ];
+        }
+        return $result;
     }
 
     // Top sản phẩm bán chạy (tính trên đơn Đã hoàn thành = 3)

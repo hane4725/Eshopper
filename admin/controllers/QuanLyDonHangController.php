@@ -19,8 +19,12 @@ class QuanLyDonHangController {
             $trangThaiMoi = isset($_POST['trangThai']) ? (int)$_POST['trangThai'] : 0;
 
             $dhModel = new DonHangModel();
-            $dhModel->capNhatTrangThai($orderId, $trangThaiMoi);
-            setFlash('success', 'Cập nhật trạng thái đơn hàng #' . $orderId . ' thành công!');
+            try {
+                $dhModel->capNhatTrangThai($orderId, $trangThaiMoi);
+                setFlash('success', 'Cập nhật trạng thái đơn hàng #' . $orderId . ' thành công!');
+            } catch (Exception $e) {
+                setFlash('error', $e->getMessage());
+            }
         }
         redirect(BASE_URL . '/admin/index.php?controller=QuanLyDonHang');
     }

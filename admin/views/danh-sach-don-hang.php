@@ -33,7 +33,8 @@
                             <span class="badge badge-light border"><?= ($dh['PhuongThuc'] === 'COD') ? 'COD' : 'Chuyển Khoản' ?></span>
                         </td>
                         <td class="align-middle">
-                            <?php if (canAccessAdmin('QuanLyDonHang', 'capNhat')): ?>
+                            <?php $isTerminalOrder = in_array((int)$dh['TrangThai'], [3, 4], true); ?>
+                            <?php if (canAccessAdmin('QuanLyDonHang', 'capNhat') && !$isTerminalOrder): ?>
                                 <form action="<?= BASE_URL ?>/admin/index.php?controller=QuanLyDonHang&action=capNhat" method="POST" class="d-flex justify-content-center align-items-center">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="orderId" value="<?= $dh['OrderID'] ?>">
