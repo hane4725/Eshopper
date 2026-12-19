@@ -43,7 +43,7 @@ $allowedControllers = [
 ];
 
 if (!in_array($controllerName, $allowedControllers)) {
-    $controllerName = 'BangDieuKhien';
+    $controllerName = 'BangDieuKhien'; 
 }
 
 // Kiểm tra phân quyền tập trung qua canAccessAdmin()

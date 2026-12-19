@@ -21,8 +21,8 @@
         </div>
 
         <div class="col-md-3 form-group">
-            <label class="font-weight-bold">Số Lượng Tồn Kho <span class="text-danger">*</span></label>
-            <input type="number" name="soLuongTon" class="form-control" value="<?= (int)$sp['SoLuongTon'] ?>" min="0" required>
+            <label class="font-weight-bold">Số Lượng Tồn Kho</label>
+            <input type="number" name="soLuongTon" class="form-control bg-light" value="<?= (int)$sp['SoLuongTon'] ?>" readonly>
         </div>
 
         <div class="col-md-6 form-group">
